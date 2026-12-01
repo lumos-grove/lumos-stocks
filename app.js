@@ -41,7 +41,7 @@ const state = {
   recentMode: "stock",
   noteCategory: "全部",
   calendarMonth: null,
-  calendarMode: "month",
+  calendarMode: "day",
   calendarSelectedDate: null,
 };
 const chartState = { holding: null, frame: 0, drag: null, returnHoverIndex: null };
@@ -264,11 +264,12 @@ function renderRecentTrades() {
     const reason = splitReason(trade.reason);
     const reasonHtml = reason.text
       ? `<div class="recent-reason">${esc(reason.text)}${reason.note ? `<small class="reason-note">${esc(reason.note)}</small>` : ""}</div>`
-      : `<div class="recent-reason is-amount"><strong>${money(trade.amount)}</strong><small>费用 ${money(trade.fee)}</small></div>`;
+      : "";
     return `<article class="recent-item">
       <time class="recent-date" datetime="${trade.date}">${trade.date}</time>
       ${companyCell}
       <div class="recent-side ${trade.side === "买入" ? "positive" : "negative"}">${trade.side}${trade.count > 1 ? ` <em>${trade.count} 笔</em>` : ""}<small>${trade.shares} ${isFund ? "份" : "股"} @ ${priceText}</small></div>
+      <div class="recent-amount"><strong>${money(trade.amount)}</strong><small>费用 ${money(trade.fee)}</small></div>
       ${reasonHtml}
     </article>`;
   }).join("");
@@ -299,36 +300,43 @@ function renderPnlCalendar(performance, snapshotDate) {
   $("#pnl-calendar-prev").disabled = month <= earliestMonth;
   $("#pnl-calendar-next").disabled = month >= latestMonth;
   const total = $("#pnl-calendar-total");
-  const yearMode = state.calendarMode === "year";
-  $("#pnl-calendar-month-mode").setAttribute("aria-pressed", String(!yearMode));
-  $("#pnl-calendar-year-mode").setAttribute("aria-pressed", String(yearMode));
-  if (yearMode) {
-    const year = month.slice(0, 4);
-    const earliestYear = earliestMonth.slice(0, 4);
-    const latestYear = latestMonth.slice(0, 4);
-    const yearEntries = entries.filter((entry) => entry.date.startsWith(year));
-    const yearTotal = yearEntries.reduce((sum, entry) => sum + entry.amount, 0);
-    const monthTotals = Array.from({ length: 12 }, (_, index) => {
-      const key = `${year}-${String(index + 1).padStart(2, "0")}`;
-      const monthly = entries.filter((entry) => entry.date.startsWith(key));
-      return { key, amount: monthly.reduce((sum, entry) => sum + entry.amount, 0), days: monthly.length };
-    });
-    $("#pnl-calendar-month").textContent = `${year} 年`;
-    $("#pnl-calendar-prev").disabled = year <= earliestYear;
-    $("#pnl-calendar-next").disabled = year >= latestYear;
+  const mode = state.calendarMode;
+  const yearly = mode === "year";
+  $("#pnl-calendar-prev").hidden = yearly;
+  $("#pnl-calendar-next").hidden = yearly;
+  $$('[data-calendar-mode]').forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.calendarMode === mode));
+  });
+  if (mode !== "day") {
+    const earliestYear = Number(earliestMonth.slice(0, 4));
+    const latestYear = Number(latestMonth.slice(0, 4));
+    const scope = yearly ? entries : entries.filter((entry) => entry.date.startsWith(`${year}-`));
+    const scopeTotal = scope.reduce((sum, entry) => sum + entry.amount, 0);
+    const periods = yearly
+      ? Array.from({ length: latestYear - earliestYear + 1 }, (_, index) => `${latestYear - index}`)
+      : Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, "0")}`);
+    $("#pnl-calendar-month").textContent = yearly ? "全部年份" : `${year} 年`;
+    $("#pnl-calendar-prev").disabled = yearly || year <= earliestYear;
+    $("#pnl-calendar-next").disabled = yearly || year >= latestYear;
     $("#pnl-calendar-prev").setAttribute("aria-label", "上一年");
     $("#pnl-calendar-next").setAttribute("aria-label", "下一年");
-    $("#pnl-calendar-total-label").textContent = "年累计";
-    total.textContent = yearEntries.length ? signedMoney(yearTotal) : "—";
-    total.className = yearEntries.length ? pnlClass(yearTotal) : "";
-    $("#pnl-calendar-foot").textContent = "点击月份，查看该月每个交易日的盈亏";
+    $("#pnl-calendar-total-label").textContent = yearly ? "已记录合计" : "年累计";
+    total.textContent = scope.length ? signedMoney(scopeTotal) : "—";
+    total.className = scope.length ? pnlClass(scopeTotal) : "";
+    $("#pnl-calendar-foot").textContent = `${yearly ? "点击年份查看每月盈亏" : "点击月份查看每日盈亏"} · 按已记录的每日盈亏累加，不含分红`;
     root.className = "pnl-year-calendar";
     root.removeAttribute("role");
-    root.setAttribute("aria-label", `${year} 年十二个月盈亏`);
-    root.innerHTML = monthTotals.map((item, index) => `<button type="button" class="pnl-year-month${item.days ? ` ${pnlClass(item.amount)}` : ""}" data-month="${item.key}" ${item.days ? "" : "disabled"} aria-label="${index + 1} 月${item.days ? `盈亏 ${signedMoney(item.amount)}，查看每日盈亏` : "无记录"}"><span>${index + 1} 月</span><strong>${item.days ? signedMoney(item.amount) : "—"}</strong></button>`).join("");
-    $$(".pnl-year-month:not(:disabled)", root).forEach((button) => button.addEventListener("click", () => {
-      state.calendarMonth = button.dataset.month;
-      state.calendarMode = "month";
+    root.setAttribute("aria-label", yearly ? "各年累计盈亏" : `${year} 年十二个月盈亏`);
+    root.innerHTML = periods.map((period, index) => {
+      const recorded = scope.filter((entry) => entry.date.startsWith(period));
+      const amount = recorded.reduce((sum, entry) => sum + entry.amount, 0);
+      const label = yearly ? `${period} 年` : `${index + 1} 月`;
+      return `<button type="button" class="pnl-year-month${recorded.length ? ` ${pnlClass(amount)}` : ""}" data-period="${period}" ${recorded.length ? "" : "disabled"}><span>${label}</span><strong>${recorded.length ? signedMoney(amount) : "—"}</strong></button>`;
+    }).join("");
+    $$("[data-period]:not(:disabled)", root).forEach((button) => button.addEventListener("click", () => {
+      const period = button.dataset.period;
+      if (!yearly || !month.startsWith(period)) state.calendarMonth = yearly ? `${period}-01` : period;
+      state.calendarMode = yearly ? "month" : "day";
       renderPnlCalendar(performance, snapshotDate);
     }));
     return;
@@ -352,14 +360,11 @@ function renderPnlCalendar(performance, snapshotDate) {
   $("#pnl-calendar-foot").textContent = `${breakdown}${byDate.size} 天浮动记录 · ${coverage} · 点击日期可查看分项；按实际成交净额与前复权价格计算，不含分红`;
 
   const cells = Array.from({ length: mondayOffset }, () => '<div class="calendar-empty" aria-hidden="true"></div>');
-  const lastRenderedDay = month === latestMonth ? Number(snapshotDate.slice(8, 10)) : daysInMonth;
   for (let day = 1; day <= daysInMonth; day += 1) {
     const weekday = new Date(Date.UTC(year, monthNumber - 1, day)).getUTCDay();
     if (weekday === 0 || weekday === 6) continue;
     const date = `${month}-${String(day).padStart(2, "0")}`;
     const isFuture = date > snapshotDate;
-    // Do not draw a trailing row of future weekdays after the latest close.
-    if (isFuture && day > lastRenderedDay && cells.length % 5 === 0) break;
     const isLatest = date === snapshotDate;
     const isSelected = date === focusDate && state.calendarSelectedDate === date;
     const entry = byDate.get(date);
@@ -394,7 +399,8 @@ function renderPnlCalendar(performance, snapshotDate) {
 
 function shiftPnlCalendar(offset) {
   const [year, month] = state.calendarMonth.split("-").map(Number);
-  state.calendarMonth = new Date(Date.UTC(year + (state.calendarMode === "year" ? offset : 0), month - 1 + (state.calendarMode === "month" ? offset : 0), 1)).toISOString().slice(0, 7);
+  const byMonth = state.calendarMode === "day";
+  state.calendarMonth = new Date(Date.UTC(year + (byMonth ? 0 : offset), month - 1 + (byMonth ? offset : 0), 1)).toISOString().slice(0, 7);
   renderPnlCalendar(window.LUMOS_PERFORMANCE, window.LUMOS_PERFORMANCE?.end || data.dataDate);
 }
 
@@ -632,6 +638,11 @@ function priceChart(stock) {
 function openHolding(code, syncHash = true) {
   const holding = data.holdings.find((item) => item.code === code);
   if (!holding) return false;
+  const route = `#holdings/${holding.code}`;
+  if (syncHash && location.hash !== route) {
+    location.hash = route;
+    return true;
+  }
   const isEtf = holding.assetType === "ETF";
   const marketVal = holding.shares * holding.closePrice;
   const weightPct = data.stats.marketTotal > 0 ? marketVal / data.stats.marketTotal * 100 : 0;
@@ -665,9 +676,6 @@ function openHolding(code, syncHash = true) {
   chartState.holding = holding;
   const dialog = $("#holding-dialog");
   if (!dialog.open) dialog.showModal();
-  if (syncHash && location.hash !== `#holdings/${holding.code}`) {
-    history.replaceState(null, "", `#holdings/${holding.code}`);
-  }
   if (holding.klines.length) requestAnimationFrame(() => {
     drawKline();
     const scroll = $("#chart-scroll");
@@ -1182,8 +1190,10 @@ function setupEvents() {
   window.addEventListener("hashchange", setRoute);
   $("#pnl-calendar-prev").addEventListener("click", () => shiftPnlCalendar(-1));
   $("#pnl-calendar-next").addEventListener("click", () => shiftPnlCalendar(1));
-  $("#pnl-calendar-month-mode").addEventListener("click", () => { state.calendarMode = "month"; renderPnlCalendar(window.LUMOS_PERFORMANCE, window.LUMOS_PERFORMANCE?.end || data.dataDate); });
-  $("#pnl-calendar-year-mode").addEventListener("click", () => { state.calendarMode = "year"; renderPnlCalendar(window.LUMOS_PERFORMANCE, window.LUMOS_PERFORMANCE?.end || data.dataDate); });
+  $$('[data-calendar-mode]').forEach((button) => button.addEventListener("click", () => {
+    state.calendarMode = button.dataset.calendarMode;
+    renderPnlCalendar(window.LUMOS_PERFORMANCE, window.LUMOS_PERFORMANCE?.end || data.dataDate);
+  }));
   window.addEventListener("resize", alignStructurePanels);
   $("#menu-button").addEventListener("click", () => {
     const open = document.body.classList.toggle("sidebar-open");

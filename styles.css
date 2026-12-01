@@ -383,7 +383,8 @@ main {
 .risk-track { height: 3px; background: #dfddd1; }
 .risk-track i { display: block; height: 100%; background: var(--orange); }
 .recent-ledger { border-top: 1px solid var(--ink); }
-.recent-item { display: grid; grid-template-columns: 105px 1.3fr 1fr 1fr; align-items: center; gap: 20px; min-height: 77px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.recent-item { display: grid; grid-template-columns: 88px minmax(0, 1.15fr) minmax(0, 1fr) 88px minmax(0, 1.3fr); align-items: center; gap: 16px; min-height: 77px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.recent-company, .recent-side, .recent-reason { min-width: 0; overflow-wrap: anywhere; }
 .recent-date { color: var(--muted); font: 12px var(--mono); }
 .recent-company strong { display: block; font: 600 17px var(--serif); }
 .recent-company small { color: var(--muted); font: 11px var(--mono); }
@@ -393,9 +394,9 @@ main {
 .reason-note { display: block; margin-top: 2px; color: #a0a69c; font: 10px var(--mono); }
 .recent-side em { font-style: normal; color: var(--muted); font-size: 11px; }
 .trade-qty-mobile { display: none; }
-.recent-reason.is-amount { font: 12px var(--numeric); font-variant-numeric: tabular-nums; text-align: right; }
-.recent-reason.is-amount strong { display: block; color: var(--ink); font-weight: 500; }
-.recent-reason.is-amount small { color: var(--muted); font-size: 11px; }
+.recent-amount { font: 12px var(--numeric); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.recent-amount strong { display: block; color: var(--ink); font-weight: 500; }
+.recent-amount small { color: var(--muted); font-size: 11px; }
 .recent-heading-actions { display: flex; align-items: center; gap: 16px; }
 .mini-segmented { display: inline-flex; border: 1px solid var(--line); background: var(--paper-light); padding: 2px; gap: 2px; }
 .mini-segmented button { padding: 3px 9px; border: 0; background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; }
@@ -765,10 +766,9 @@ main {
   .return-summary strong { font-size: 30px; }
   .section-heading > p { display: none; }
   .recent-heading-actions { gap: 10px; }
-  .recent-reason.is-amount { display: block; grid-column: 3; text-align: right; }
   .section-heading h2 { font-size: 23px; }
   .two-column-section { grid-template-columns: 1fr; gap: 35px; }
-  .recent-item { grid-template-columns: 78px 1.2fr 1fr; gap: 10px; }
+  .recent-item { grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr) 76px; gap: 8px; }
   .recent-reason { display: none; }
   .content-section { margin-top: 45px; }
   .page-heading { display: block; margin-bottom: 32px; }

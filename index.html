@@ -11,7 +11,7 @@
   <meta property="og:description" content="个人投资记录：组合概览、分红现金流、底层穿透、持仓、交易与研究笔记。">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="styles.css?v=cd293d367877">
+  <link rel="stylesheet" href="styles.css?v=ca670ff96270">
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -68,16 +68,17 @@
         <div class="overview-summary-grid">
           <div class="metric-grid" id="overview-metrics"></div>
 
-          <article class="paper-panel pnl-calendar-panel" aria-label="盈亏日历">
+          <article class="paper-panel pnl-calendar-panel" aria-label="收益日历">
             <div class="pnl-calendar-heading">
-              <div class="pnl-calendar-nav" role="group" aria-label="切换月份">
+              <div class="pnl-calendar-nav" role="group" aria-label="切换收益期间">
                 <button type="button" id="pnl-calendar-prev" aria-label="上个月" aria-controls="pnl-calendar">‹</button>
                 <span id="pnl-calendar-month" aria-live="polite" aria-atomic="true"></span>
                 <button type="button" id="pnl-calendar-next" aria-label="下个月" aria-controls="pnl-calendar">›</button>
               </div>
-              <div class="pnl-calendar-modes" role="group" aria-label="日历视图">
-                <button type="button" id="pnl-calendar-month-mode" aria-pressed="true">月历</button>
-                <button type="button" id="pnl-calendar-year-mode" aria-pressed="false">年历</button>
+              <div class="pnl-calendar-modes" role="group" aria-label="收益查看方式">
+                <button type="button" data-calendar-mode="day" aria-pressed="true" aria-controls="pnl-calendar">按日看收益</button>
+                <button type="button" data-calendar-mode="month" aria-pressed="false" aria-controls="pnl-calendar">按月看收益</button>
+                <button type="button" data-calendar-mode="year" aria-pressed="false" aria-controls="pnl-calendar">按年看收益</button>
               </div>
               <div class="pnl-calendar-total" aria-live="polite" aria-atomic="true"><span id="pnl-calendar-total-label">已记录合计</span><strong id="pnl-calendar-total"></strong></div>
             </div>
@@ -307,9 +308,9 @@
     <div id="dialog-content"></div>
   </dialog>
 
-  <script src="data.js?v=be359ac7104e"></script>
-  <script src="performance-data.js?v=69688774d1c8"></script>
+  <script src="data.js?v=39cb5de9b396"></script>
+  <script src="performance-data.js?v=c173d734ea54"></script>
   <script src="notes-data.js?v=130fa5416361"></script>
-  <script src="app.js?v=41f602f85fef"></script>
+  <script src="app.js?v=31ea3d6ac79c"></script>
 </body>
 </html>
