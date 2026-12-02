@@ -99,6 +99,7 @@ function renderOverview() {
   const s = data.stats;
   const performance = window.LUMOS_PERFORMANCE;
   const champion = performance?.dailyChampion;
+  const championLabel = champion?.amount < 0 ? "今日巨亏" : "今日老大";
   if (champion) {
     $("#daily-champion").classList.add(pnlClass(champion.amount));
     const nameEl = $("#daily-champion-name");
@@ -107,7 +108,7 @@ function renderOverview() {
     $("#daily-champion-pnl").textContent = `${champion.amount >= 0 ? "+" : "−"}${number(Math.abs(champion.amount))}`;
     $("#daily-champion-date").textContent = champion.date.slice(5).replace("-", "/");
     $("#daily-champion-date").dateTime = champion.date;
-    $("#daily-champion-badge").textContent = champion.amount >= 0 ? "今日老大" : "今日抗跌";
+    $("#daily-champion-badge").textContent = championLabel;
     $("#daily-champion").title = `${champion.date} 按当日持仓市值变动计算，含当天交易现金影响`;
   }
   const marketComposition = data.holdings.map((holding) => ({
@@ -147,7 +148,7 @@ function renderOverview() {
         ? `<div class="metric-foot-row"><span class="metric-foot">${item.foot}</span><span class="metric-total" title="股票、ETF 与已清仓 REIT 按交易和到账分红记录计算总盈亏；现价日期见各只持仓。">已记录盈亏 <strong class="${item.totalClass}">${item.total}</strong></span></div>`
         : `<div class="metric-foot">${item.foot}</div>`}
     </article>`).join("")
-    + (champion ? `<p class="champion-inline ${pnlClass(champion.amount)}">${champion.date.slice(5).replace("-", "/")} ${champion.amount >= 0 ? "今日老大" : "今日抗跌"} · ${esc(champion.name)} ${signedMoney(champion.amount)}</p>` : "");
+    + (champion ? `<p class="champion-inline ${pnlClass(champion.amount)}">${champion.date.slice(5).replace("-", "/")} ${championLabel} · ${esc(champion.name)} ${signedMoney(champion.amount)}</p>` : "");
   renderPnlCalendar(performance, performance?.end || data.dataDate);
 
   const featuredPct = featuredValue / s.marketTotal * 100;
