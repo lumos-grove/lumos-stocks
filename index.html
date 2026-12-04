@@ -11,7 +11,7 @@
   <meta property="og:description" content="个人投资记录：组合概览、分红现金流、底层穿透、持仓、交易与研究笔记。">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="styles.css?v=ca670ff96270">
+  <link rel="stylesheet" href="styles.css?v=494b65383b2f">
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -106,18 +106,14 @@
           </article>
 
           <article class="paper-panel return-panel">
-            <div class="panel-heading">
-              <div><p class="eyebrow">PERFORMANCE</p><h2>股票收益曲线</h2></div>
-              <span class="small-sun" aria-hidden="true">✳</span>
+            <div class="return-block-title"><h3>收益曲线</h3><span id="return-range"></span></div>
+            <div class="return-figure">
+              <span class="return-legend"><i class="lg lg-stock"></i>股票<strong id="return-total"></strong></span>
+              <span class="return-legend"><i class="lg lg-etf"></i>ETF<strong id="etf-return-total"></strong></span>
+              <span class="return-legend"><i class="lg lg-index"></i>上证<strong id="return-benchmark"></strong></span>
             </div>
-            <div class="return-summary">
-              <div><span class="return-key return-key-stock">股票收益率</span><strong id="return-total"></strong></div>
-              <div><span class="return-key return-key-index">上证指数</span><strong id="return-benchmark"></strong></div>
-              <div class="return-alpha-box"><span>同期超额</span><strong id="return-alpha"></strong></div>
-            </div>
-            <div class="return-chart-wrap"><canvas id="return-chart" role="img" aria-label="股票收益率和上证指数同期涨跌幅"></canvas><div class="return-tooltip" id="return-tooltip" hidden></div></div>
-            <div class="return-chart-foot"><span id="return-range"></span><span>仅股票 · 不含闲置现金</span></div>
-            <p class="method-note">股票收益率按累计净投入估算。上证指数以曲线首日收盘价为基准。</p>
+            <div class="return-chart-wrap"><canvas id="return-chart" role="img" aria-label="股票、ETF 与上证指数近一年收益率"></canvas><div class="return-tooltip" id="return-tooltip" hidden></div></div>
+            <p class="method-note">近一年，各曲线以窗口首日为 0 起点。收益率＝实际盈亏÷累计买入额，含费用与已到账分红。</p>
           </article>
         </div>
 
@@ -247,7 +243,7 @@
       <section class="view" id="view-lookthrough" data-view="lookthrough" aria-labelledby="lookthrough-title" hidden>
         <div class="page-heading">
           <div><h1 id="lookthrough-title">穿透分析</h1></div>
-          <p>合并直接持股与 ETF 的底层股票敞口。<br>以股票与 ETF 收盘市值为基准。</p>
+          <p id="lookthrough-dates"></p>
         </div>
         <div class="lookthrough-overview" id="lookthrough-overview"></div>
         <div class="lookthrough-distributions">
@@ -308,9 +304,9 @@
     <div id="dialog-content"></div>
   </dialog>
 
-  <script src="data.js?v=d0449c6a3c2f"></script>
-  <script src="performance-data.js?v=5ff94e984309"></script>
+  <script src="data.js?v=2c5fb1b50ba3"></script>
+  <script src="performance-data.js?v=df725afa5e15"></script>
   <script src="notes-data.js?v=130fa5416361"></script>
-  <script src="app.js?v=4239a143cad2"></script>
+  <script src="app.js?v=784ae4d787a3"></script>
 </body>
 </html>

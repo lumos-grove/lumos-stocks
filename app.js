@@ -44,7 +44,13 @@ const state = {
   calendarMode: "day",
   calendarSelectedDate: null,
 };
-const chartState = { holding: null, frame: 0, drag: null, returnHoverIndex: null };
+const chartState = { holding: null, frame: 0, drag: null, returnHover: null };
+const RETURN_WINDOW_MONTHS = 12;
+const RETURN_SERIES = [
+  { key: "stock", label: "股票", color: "#b6cbb7" },
+  { key: "etf", label: "ETF", color: "#8fb0c4" },
+  { key: "benchmark", label: "上证", color: "#dfb979", dashed: true },
+];
 const heroQuotes = [
   { text: "股票就是公司的所有权", author: "" },
   { text: "市场先生是来服务你的，不是来指导你的", author: "" },
@@ -174,21 +180,18 @@ function renderOverview() {
     <li><i style="background:${sliceColors[index]}"></i><span title="${esc(item.name)}">${esc(item.name)}</span><strong>${number(item.value / s.marketTotal * 100)}%</strong><small>${money(item.value, 0)}</small></li>`).join("");
 
   if (performance) {
-    $("#return-total").textContent = `${signed(performance.totalReturn)}%`;
-    const benchmark = performance.series?.at(-1)?.benchmark;
-    $("#return-benchmark").textContent = Number.isFinite(benchmark) ? `${signed(benchmark)}%` : "—";
-    const alphaEl = $("#return-alpha");
-    if (alphaEl) {
-      if (Number.isFinite(benchmark)) {
-        const alpha = performance.totalReturn - benchmark;
-        alphaEl.textContent = `${signed(alpha)}pp`;
-        alphaEl.classList.toggle("is-positive", alpha >= 0);
-        alphaEl.classList.toggle("is-negative", alpha < 0);
-      } else {
-        alphaEl.textContent = "—";
-      }
+    const window_ = returnWindow();
+    if (window_?.dates.length) {
+      const last = window_.dates[window_.dates.length - 1];
+      const read = (map) => {
+        const value = map.get(last);
+        return Number.isFinite(value) ? `${signed(value)}%` : "—";
+      };
+      $("#return-total").textContent = read(window_.stock);
+      $("#etf-return-total").textContent = read(window_.etf);
+      $("#return-benchmark").textContent = read(window_.bench);
+      $("#return-range").textContent = `${window_.start} — ${last}`;
     }
-    $("#return-range").textContent = `${performance.start} — ${performance.end} · 移动或触摸曲线查看单日对比`;
   }
 
   const industryRows = marketIndustries.slice(0, 8).map((item) => ({ name: item.name, value: item.value }));
@@ -405,13 +408,45 @@ function shiftPnlCalendar(offset) {
   renderPnlCalendar(window.LUMOS_PERFORMANCE, window.LUMOS_PERFORMANCE?.end || data.dataDate);
 }
 
-function drawReturnChart() {
+function returnWindow() {
   const performance = window.LUMOS_PERFORMANCE;
+  if (!performance?.end) return null;
+  const cutoff = new Date(`${performance.end}T00:00:00Z`);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - RETURN_WINDOW_MONTHS);
+  const start = cutoff.toISOString().slice(0, 10);
+  const index = (performance.indexSeries || []).filter((point) => point.d >= start);
+  const benchBase = index[0]?.c;
+  const bench = new Map(index.map((point) => [point.d,
+    Number.isFinite(benchBase) && benchBase > 0 ? (point.c / benchBase - 1) * 100 : null]));
+  const stockRaw = (performance.series || []).filter((point) => point.d >= start);
+  const stockBase = stockRaw[0]?.r;
+  const stockFirst = stockRaw[0]?.d;
+  const etfRaw = (performance.etfSeries || []).filter((point) => point.d >= start);
+  const etfBase = etfRaw[0]?.r;
+  const rebase = (value, base) => Number.isFinite(value) && Number.isFinite(base)
+    ? ((1 + value / 100) / (1 + base / 100) - 1) * 100 : null;
+  const stock = new Map(stockRaw.map((point) => [point.d, rebase(point.r, stockBase)]));
+  const etf = new Map(etfRaw.map((point) => [point.d, rebase(point.r, etfBase)]));
+  const dates = [...new Set([...index.map((p) => p.d), ...stockRaw.map((p) => p.d),
+    ...etfRaw.map((p) => p.d)])].sort();
+  // Before the first stock trade the account held no shares, so its return is flat at 0.
+  dates.forEach((date) => { if (stockFirst && date < stockFirst) stock.set(date, 0); });
+  return { dates, start: dates[0], end: dates[dates.length - 1], stock, etf, bench };
+}
+
+function drawReturnChart() {
   const canvas = $("#return-chart");
-  if (!performance || !canvas || $("#view-overview").hidden) return;
+  const window_ = returnWindow();
+  if (!canvas || !window_ || $("#view-overview").hidden || !window_.dates.length) return;
+  const { dates } = window_;
+  const valueAt = (key, index) => {
+    const map = key === "stock" ? window_.stock : key === "etf" ? window_.etf : window_.bench;
+    const value = map.get(dates[index]);
+    return Number.isFinite(value) ? value : null;
+  };
   const wrap = canvas.parentElement;
   const width = wrap.clientWidth;
-  const height = width < 360 ? 180 : 210;
+  const height = wrap.clientHeight || (width < 360 ? 140 : 190);
   const scale = window.devicePixelRatio || 1;
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
@@ -419,21 +454,23 @@ function drawReturnChart() {
   canvas.style.height = `${height}px`;
   const ctx = canvas.getContext("2d");
   ctx.scale(scale, scale);
-  const css = getComputedStyle(document.documentElement);
-  const color = (name) => css.getPropertyValue(name).trim();
-  const series = performance.series || [];
-  if (!series.length) return;
-  const pad = { left: 12, right: 44, top: 18, bottom: 28 };
+  const pad = { left: 12, right: 42, top: 12, bottom: 22 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
-  const values = series.flatMap(({r, benchmark}) => Number.isFinite(benchmark) ? [r, benchmark] : [r]);
-  const min = Math.min(0, Math.floor(Math.min(...values) / 5) * 5);
-  const max = Math.max(5, Math.ceil(Math.max(...values) / 5) * 5);
-  const x = (index) => pad.left + index / Math.max(1, series.length - 1) * plotW;
+  const all = [];
+  dates.forEach((_, index) => RETURN_SERIES.forEach((item) => {
+    const value = valueAt(item.key, index);
+    if (Number.isFinite(value)) all.push(value);
+  }));
+  const span = Math.max(...all) - Math.min(...all);
+  const step = span > 120 ? 50 : span > 60 ? 20 : span > 30 ? 10 : 5;
+  const min = Math.min(0, Math.floor(Math.min(...all) / step) * step);
+  const max = Math.max(step, Math.ceil(Math.max(...all) / step) * step);
+  const x = (index) => pad.left + index / Math.max(1, dates.length - 1) * plotW;
   const y = (value) => pad.top + (max - value) / (max - min) * plotH;
   ctx.font = "10px Menlo, monospace";
   ctx.lineWidth = 1;
-  for (let tick = min; tick <= max; tick += 5) {
+  for (let tick = min; tick <= max; tick += step) {
     const yy = y(tick);
     ctx.strokeStyle = tick === 0 ? "rgba(242,240,223,.3)" : "rgba(242,240,223,.12)";
     ctx.beginPath();
@@ -443,76 +480,52 @@ function drawReturnChart() {
     ctx.fillStyle = "#9fb3a5";
     ctx.fillText(`${tick}%`, width - pad.right + 7, yy + 3);
   }
-  const area = new Path2D();
-  series.forEach((point, index) => {
-    const xx = x(index), yy = y(point.r);
-    if (index === 0) area.moveTo(xx, yy);
-    else area.lineTo(xx, yy);
-  });
-  area.lineTo(x(series.length - 1), y(0));
-  area.lineTo(x(0), y(0));
-  area.closePath();
-  ctx.fillStyle = "rgba(169,196,174,.08)";
-  ctx.fill(area);
-  ctx.strokeStyle = "#dfb979";
-  ctx.lineWidth = 1.6;
-  ctx.setLineDash([5, 4]);
-  ctx.beginPath();
-  let benchmarkStarted = false;
-  series.forEach((point, index) => {
-    if (!Number.isFinite(point.benchmark)) {
-      benchmarkStarted = false;
-      return;
-    }
-    if (benchmarkStarted) ctx.lineTo(x(index), y(point.benchmark));
-    else ctx.moveTo(x(index), y(point.benchmark));
-    benchmarkStarted = true;
-  });
-  ctx.stroke();
-  ctx.setLineDash([]);
-  const hoverIdx = chartState.returnHoverIndex !== null && series[chartState.returnHoverIndex]
-    ? chartState.returnHoverIndex
-    : null;
-  const activeIdx = hoverIdx ?? (series.length - 1);
-  const activePoint = series[activeIdx];
+  const hoverIdx = chartState.returnHover !== null && dates[chartState.returnHover] ? chartState.returnHover : null;
+  const activeIdx = hoverIdx ?? (dates.length - 1);
   if (hoverIdx !== null) {
-    const hx = x(hoverIdx);
     ctx.save();
     ctx.strokeStyle = "rgba(242,240,223,.38)";
-    ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
-    ctx.moveTo(hx, pad.top);
-    ctx.lineTo(hx, height - pad.bottom);
+    ctx.moveTo(x(hoverIdx), pad.top);
+    ctx.lineTo(x(hoverIdx), height - pad.bottom);
     ctx.stroke();
     ctx.restore();
   }
-  const activeBenchmark = activePoint.benchmark;
-  if (Number.isFinite(activeBenchmark)) {
-    ctx.fillStyle = "#dfb979";
+  RETURN_SERIES.forEach((item) => {
+    ctx.strokeStyle = item.color;
+    ctx.lineWidth = item.key === "benchmark" ? 1.3 : 1.7;
+    ctx.setLineDash(item.dashed ? [4, 4] : []);
     ctx.beginPath();
-    ctx.arc(x(activeIdx), y(activeBenchmark), hoverIdx !== null ? 4 : 3, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.strokeStyle = "#b6cbb7";
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  series.forEach((point, index) => index ? ctx.lineTo(x(index), y(point.r)) : ctx.moveTo(x(index), y(point.r)));
-  ctx.stroke();
-  ctx.fillStyle = color("--orange");
-  ctx.beginPath();
-  ctx.arc(x(activeIdx), y(activePoint.r), hoverIdx !== null ? 4.5 : 3.5, 0, Math.PI * 2);
-  ctx.fill();
+    let started = false;
+    dates.forEach((_, index) => {
+      const value = valueAt(item.key, index);
+      if (!Number.isFinite(value)) { started = false; return; }
+      if (started) ctx.lineTo(x(index), y(value));
+      else ctx.moveTo(x(index), y(value));
+      started = true;
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const endValue = valueAt(item.key, activeIdx);
+    if (Number.isFinite(endValue)) {
+      ctx.fillStyle = item.color;
+      ctx.beginPath();
+      ctx.arc(x(activeIdx), y(endValue), hoverIdx !== null ? 4 : 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
   const tooltip = $("#return-tooltip");
   if (tooltip) {
     if (hoverIdx !== null) {
-      const alphaText = Number.isFinite(activeBenchmark)
-        ? `<span class="tt-alpha">超额 ${signed(activePoint.r - activeBenchmark)}pp</span>`
-        : "";
-      tooltip.innerHTML = `<time>${esc(activePoint.d)}</time><span>股票 ${signed(activePoint.r)}%</span><span>上证 ${Number.isFinite(activeBenchmark) ? `${signed(activeBenchmark)}%` : "—"}</span>${alphaText}`;
+      const rows = RETURN_SERIES.map((item) => {
+        const value = valueAt(item.key, activeIdx);
+        return `<span${item.key === "benchmark" ? ' class="tt-alpha"' : ""}><i style="background:${item.color}"></i>${item.label} ${Number.isFinite(value) ? `${signed(value)}%` : "—"}</span>`;
+      }).join("");
+      tooltip.innerHTML = `<time>${esc(dates[hoverIdx])}</time>${rows}`;
       tooltip.hidden = false;
       const hx = x(hoverIdx);
-      const tipW = tooltip.offsetWidth || 128;
+      const tipW = tooltip.offsetWidth || 120;
       const left = hx + 14 + tipW > width - pad.right ? Math.max(8, hx - tipW - 12) : hx + 12;
       tooltip.style.left = `${Math.round(left)}px`;
     } else {
@@ -523,9 +536,9 @@ function drawReturnChart() {
   ctx.fillStyle = "#9fb3a5";
   const tickCount = width < 360 ? 3 : 5;
   for (let index = 0; index < tickCount; index++) {
-    const pointIndex = Math.round(index / (tickCount - 1) * (series.length - 1));
+    const pointIndex = Math.round(index / (tickCount - 1) * (dates.length - 1));
     ctx.textAlign = index === 0 ? "left" : index === tickCount - 1 ? "right" : "center";
-    ctx.fillText(`${series[pointIndex].d.slice(0, 4)}/${series[pointIndex].d.slice(5, 7)}`, x(pointIndex), height - 9);
+    ctx.fillText(`${dates[pointIndex].slice(0, 4)}/${dates[pointIndex].slice(5, 7)}`, x(pointIndex), height - 8);
   }
   ctx.textAlign = "left";
 }
@@ -834,24 +847,24 @@ function drawKline() {
 function setupChartInteractions() {
   const returnCanvas = $("#return-chart");
   if (returnCanvas) {
-    const updateReturnHover = (clientX) => {
-      const series = window.LUMOS_PERFORMANCE?.series || [];
-      if (!series.length) return;
+    const updateHover = (clientX) => {
+      const window_ = returnWindow();
+      if (!window_?.dates.length) return;
       const rect = returnCanvas.getBoundingClientRect();
-      const padLeft = 12, padRight = 44;
+      const padLeft = 12, padRight = 42;
       const plotW = Math.max(1, rect.width - padLeft - padRight);
       const ratio = Math.max(0, Math.min(1, (clientX - rect.left - padLeft) / plotW));
-      const idx = Math.round(ratio * (series.length - 1));
-      if (chartState.returnHoverIndex !== idx) {
-        chartState.returnHoverIndex = idx;
+      const idx = Math.round(ratio * (window_.dates.length - 1));
+      if (chartState.returnHover !== idx) {
+        chartState.returnHover = idx;
         drawReturnChart();
       }
     };
-    returnCanvas.addEventListener("pointermove", (event) => updateReturnHover(event.clientX));
-    returnCanvas.addEventListener("pointerdown", (event) => updateReturnHover(event.clientX));
+    returnCanvas.addEventListener("pointermove", (event) => updateHover(event.clientX));
+    returnCanvas.addEventListener("pointerdown", (event) => updateHover(event.clientX));
     returnCanvas.addEventListener("pointerleave", () => {
-      if (chartState.returnHoverIndex !== null) {
-        chartState.returnHoverIndex = null;
+      if (chartState.returnHover !== null) {
+        chartState.returnHover = null;
         drawReturnChart();
       }
     });
@@ -1055,6 +1068,13 @@ function showNote(id) {
 function setupLookthrough() {
   const exposure = data.lookthrough;
   if (!exposure) return;
+  const weightDates = exposure.sources.map((item) => item.date).filter(Boolean).sort();
+  const firstWeightDate = weightDates[0];
+  const lastWeightDate = weightDates.at(-1);
+  const weightRange = firstWeightDate === lastWeightDate ? firstWeightDate : `${firstWeightDate} 至 ${lastWeightDate}`;
+  const dates = $("#lookthrough-dates");
+  dates.textContent = `持仓收盘 ${data.dataDate}`;
+  if (weightRange) dates.append(document.createElement("br"), `ETF 权重 ${weightRange}`);
   const pageSize = 40;
   let visible = pageSize;
   const share = (value) => exposure.total ? value / exposure.total * 100 : 0;
