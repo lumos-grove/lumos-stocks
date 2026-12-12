@@ -1045,6 +1045,48 @@ function renderCashFlow() {
   $("#cashflow-closed-list").innerHTML = flow.closed.map((item) => ledgerRow(item, true)).join("");
 }
 
+function setupNoteChart(figure) {
+  const rows = JSON.parse(figure.dataset.rows);
+  const slider = figure.querySelector('input');
+  const buyIndex = Number(slider.defaultValue);
+  const plot = figure.querySelector('.plot');
+  const readout = figure.querySelector('.readout');
+  function select(index) {
+    index = Math.max(0, Math.min(rows.length - 1, index));
+    slider.value = index;
+    const [date, open, close, high, low, volume, average, j] = rows[index];
+    const labels = [date, `开 ${open.toFixed(2)}`, `收 ${close.toFixed(2)}`, `高 ${high.toFixed(2)}`,
+      `低 ${low.toFixed(2)}`, `量 ${(volume / 10000).toFixed(1)} 万手`,
+      `均量 ${(average / 10000).toFixed(1)} 万手`, `J ${j.toFixed(1)}`];
+    slider.setAttribute('aria-valuetext', labels.join(' '));
+    readout.replaceChildren(...labels.map(text => {
+      const field = document.createElement('span');
+      field.textContent = text;
+      return field;
+    }));
+    plot.querySelectorAll('svg').forEach(svg => {
+      const cursor = svg.querySelector('.cursor');
+      const x = 44 + (index + .5) * (svg.viewBox.baseVal.width - 56) / rows.length;
+      cursor.setAttribute('transform', `translate(${x} 0)`);
+      cursor.setAttribute('visibility', index === buyIndex ? 'hidden' : 'visible');
+    });
+  }
+  function inspect(event) {
+    const svg = event.target.closest('svg');
+    if (!svg) return;
+    const box = svg.getBoundingClientRect();
+    const width = svg.viewBox.baseVal.width;
+    const x = (event.clientX - box.left) * width / box.width;
+    const index = Math.floor((x - 44) * rows.length / (width - 56));
+    if (index !== Number(slider.value)) select(index);
+  }
+  plot.addEventListener('pointermove', inspect);
+  plot.addEventListener('pointerdown', inspect);
+  slider.addEventListener('input', () => select(Number(slider.value)));
+  figure.querySelector('button').addEventListener('click', () => select(buyIndex));
+  select(buyIndex);
+}
+
 function showNote(id) {
   const post = (window.LUMOS_NOTES || []).find((item) => item.id === id);
   if (!post) return false;
@@ -1062,6 +1104,7 @@ function showNote(id) {
     </header>
     ${post.attachment ? `<aside class="note-attachment"><div><span class="eyebrow">RESEARCH TOOL</span><strong>${esc(post.attachment.title)}</strong><p>${esc(post.attachment.description)}</p></div><a href="${esc(post.attachment.href)}" download="${esc(post.attachment.filename)}">下载 Markdown <span aria-hidden="true">↓</span></a></aside>` : ""}
     <div class="note-reader-body">${post.body}</div>`;
+  $$("#note-reader .note-market[data-rows]").forEach(setupNoteChart);
   return true;
 }
 

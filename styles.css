@@ -578,6 +578,25 @@ main {
 .note-reader-body h3 { margin: 36px 0 18px; font: 600 20px/1.65 var(--serif); }
 .note-reader-body a { color: var(--orange); text-decoration-thickness: 1px; text-underline-offset: 4px; overflow-wrap: anywhere; }
 .note-reader-body blockquote a { display: inline-block; }
+.note-market { margin: 30px 0; padding: 20px; background: #fffefa; border: 1px solid var(--line); container-type: inline-size; break-inside: avoid; }
+.note-market small { color: var(--forest); letter-spacing: .08em; }
+.note-market h2 { font-size: 20px; margin: 5px 0 12px; }
+.note-market .trade { color: #91580e; font-size: 14px; margin-bottom: 12px; }
+.note-market .readout { display: flex; flex-wrap: wrap; gap: 3px 14px; padding: 9px 12px; margin-bottom: 12px; background: #ecf2ee; font: 13px/1.6 var(--mono); }
+.note-market .readout span { white-space: nowrap; }
+.note-market svg { width: 100%; height: auto; display: block; font: 12px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.note-market .w360 { display: none; }
+.note-market .plot { cursor: crosshair; touch-action: pan-y; }
+.note-market .controls { display: flex; align-items: center; gap: 16px; margin: 10px 0; }
+.note-market input[type=range] { flex: 1; min-width: 0; cursor: pointer; accent-color: var(--forest); }
+.note-market button { padding: 6px 12px; border: 1px solid var(--line); color: var(--forest); font-size: 13px; background: transparent; }
+.note-market figcaption, .note-chart-source { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; line-height: 1.75; }
+@container (max-width: 600px) {
+  .note-market .w720 { display: none; }
+  .note-market .w360 { display: block; font-size: 11px; }
+  .note-market .readout { font-size: 12px; gap: 3px 9px; }
+}
+@media (max-width: 600px) { .note-market { padding: 10px; } .note-market h2 { font-size: 17px; } }
 .note-reader-body blockquote > p { margin: 0 0 12px; }
 .note-reader-body blockquote > p:last-child { margin-bottom: 0; }
 .note-table-wrap { overflow-x: auto; border: 1px solid var(--line); }
