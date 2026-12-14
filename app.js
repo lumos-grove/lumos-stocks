@@ -159,7 +159,7 @@ function renderOverview() {
 
   const featuredPct = featuredValue / s.marketTotal * 100;
   const closeDateLabel = closeDates.length === 1 ? `${closeDates[0]} 收盘` : `${closeDates[0]}—${closeDates.at(-1)} 收盘`;
-  $("#allocation-note").textContent = `按市值排序 · ${closeDateLabel} · 累计至 60%`;
+  $("#allocation-note").textContent = `按市值排序 · ${closeDateLabel}`;
   $("#capital-bar").innerHTML = `<span class="invested" style="width:${featuredPct}%" title="主要持仓市值 ${number(featuredPct)}%"></span><span class="cash" style="width:${100 - featuredPct}%" title="其他持仓市值 ${number(100 - featuredPct)}%"></span>`;
   $("#capital-bar").setAttribute("aria-label", `主要持仓市值占 ${number(featuredPct)}%，其他持仓占 ${number(100 - featuredPct)}%`);
   $("#donut-total").textContent = money(s.marketTotal, 0);
@@ -177,7 +177,7 @@ function renderOverview() {
   });
   $("#holding-donut").style.background = `conic-gradient(${stops.join(",")})`;
   $("#allocation-legend").innerHTML = slices.map((item, index) => `
-    <li><i style="background:${sliceColors[index]}"></i><span title="${esc(item.name)}">${esc(item.name)}</span><strong>${number(item.value / s.marketTotal * 100)}%</strong><small>${money(item.value, 0)}</small></li>`).join("");
+    <li><i style="background:${sliceColors[index]}"></i><span>${esc(item.name)}</span><strong>${number(item.value / s.marketTotal * 100)}%</strong><small>${money(item.value, 0)}</small></li>`).join("");
 
   if (performance) {
     const window_ = returnWindow();

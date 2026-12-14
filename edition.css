@@ -334,6 +334,102 @@ main {
   margin: 14px 0 20px;
   height: 4px;
 }
+@media (min-width: 761px) {
+  .dashboard-grid .allocation-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 17px 20px;
+    background: var(--paper-light);
+    min-width: 0;
+  }
+  .allocation-panel .panel-heading {
+    align-items: baseline;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .allocation-panel .capital-bar {
+    display: none;
+  }
+  .allocation-body {
+    flex: 1;
+    padding-top: 14px;
+  }
+  .allocation-legend li > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+}
+@container (min-width: 530px) {
+  .allocation-body {
+    grid-template-columns: clamp(150px, 30cqi, 222px) minmax(0, 1fr);
+    gap: clamp(18px, 4cqi, 36px);
+  }
+  .donut-block, .donut {
+    width: 100%;
+  }
+  .donut {
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .donut > div {
+    width: 69%;
+    height: 69%;
+  }
+  .donut strong {
+    font-size: clamp(17px, 3.4cqi, 25px);
+  }
+  .donut-block > p {
+    margin-top: 18px;
+    font-size: 13px;
+  }
+  .donut-block > p strong {
+    font-size: 15px;
+  }
+  .allocation-legend {
+    align-self: stretch;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(16px, 3.6cqi, 32px);
+  }
+  .allocation-legend li {
+    grid-template-columns: 7px minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 2px 7px;
+    padding: 7px 0;
+    font-size: 14px;
+  }
+  .allocation-legend li > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+  .allocation-legend small {
+    font-size: 12px;
+  }
+  .allocation-legend li:last-child {
+    grid-column: 1 / -1;
+    grid-template-columns: 7px 1fr auto auto;
+    border-top: 1px solid var(--line);
+    margin-top: 6px;
+    padding: 12px 0 2px;
+  }
+  .allocation-legend li:last-child small {
+    grid-area: 1 / 3;
+    margin-right: 10px;
+  }
+}
+@container (min-width: 468px) and (max-width: 529.99px) {
+  .allocation-legend {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .allocation-legend li {
+    grid-template-columns: 6px minmax(0, 1fr) auto auto;
+  }
+  .allocation-legend small {
+    grid-column: auto;
+  }
+}
 .content-section,
 .cashflow-section {
   margin-top: 46px;

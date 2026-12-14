@@ -1,8 +1,10 @@
+#goals-title small {
+  display: inline-block;
+  font: 400 0.55em var(--serif);
+  color: var(--muted);
+}
 .goal-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(245px, 27%);
-  gap: clamp(20px, 4vw, 64px);
-  align-items: start;
+  max-width: 1000px;
 }
 .goal-layout header {
   display: flex;
@@ -68,45 +70,6 @@
   white-space: nowrap;
   text-underline-offset: 3px;
 }
-#goal-form {
-  padding: 22px;
-  background: #e6ece3;
-  color: var(--forest);
-  border-top: 2px solid var(--forest);
-}
-#goal-form h2 {
-  font-size: 18px;
-}
-#goal-form button {
-  background: none;
-  color: var(--forest);
-  border: none;
-  cursor: pointer;
-  font-size: 12px;
-  padding: 4px;
-}
-#goal-form button:hover {
-  text-decoration: underline;
-}
-#goal-form label {
-  display: block;
-  font: 13px/1.6 var(--sans);
-  margin-top: 14px;
-}
-#goal-form input {
-  display: block;
-  width: 100%;
-  margin-top: 4px;
-  padding: 8px 10px;
-  background: var(--paper-light);
-  color: var(--forest);
-  font: 500 17px var(--numeric);
-  border: 1px solid #c6d1c6;
-  border-radius: 3px;
-}
-#goal-form p {
-  font-size: 12px;
-}
 .goal-basis {
   border-top: 1px solid var(--line);
   padding-top: 16px;
@@ -117,9 +80,6 @@
   color: var(--forest);
 }
 @media (max-width: 760px) {
-  .goal-layout {
-    grid-template-columns: 1fr;
-  }
   .goal-layout h2 {
     font-size: 18px;
   }
@@ -134,8 +94,5 @@
   }
   .goal-row {
     padding: 18px 0;
-  }
-  #goal-form {
-    padding: 17px;
   }
 }
