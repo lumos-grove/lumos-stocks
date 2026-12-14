@@ -587,8 +587,7 @@ main {
 .note-market svg { width: 100%; height: auto; display: block; font: 12px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .note-market .w360 { display: none; }
 .note-market .plot { cursor: crosshair; touch-action: pan-y; }
-.note-market .controls { display: flex; align-items: center; gap: 16px; margin: 10px 0; }
-.note-market input[type=range] { flex: 1; min-width: 0; cursor: pointer; accent-color: var(--forest); }
+.note-market .controls { display: flex; justify-content: flex-end; margin: 10px 0; }
 .note-market button { padding: 6px 12px; border: 1px solid var(--line); color: var(--forest); font-size: 13px; background: transparent; }
 .note-market figcaption, .note-chart-source { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; line-height: 1.75; }
 @container (max-width: 600px) {

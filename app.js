@@ -1047,29 +1047,22 @@ function renderCashFlow() {
 
 function setupNoteChart(figure) {
   const rows = JSON.parse(figure.dataset.rows);
-  const slider = figure.querySelector('input');
-  const buyIndex = Number(slider.defaultValue);
   const plot = figure.querySelector('.plot');
   const readout = figure.querySelector('.readout');
+  const buyIndex = Number(plot.dataset.buyIndex);
+  let current;
   function select(index) {
     index = Math.max(0, Math.min(rows.length - 1, index));
-    slider.value = index;
+    current = index;
     const [date, open, close, high, low, volume, average, j] = rows[index];
     const labels = [date, `开 ${open.toFixed(2)}`, `收 ${close.toFixed(2)}`, `高 ${high.toFixed(2)}`,
       `低 ${low.toFixed(2)}`, `量 ${(volume / 10000).toFixed(1)} 万手`,
       `均量 ${(average / 10000).toFixed(1)} 万手`, `J ${j.toFixed(1)}`];
-    slider.setAttribute('aria-valuetext', labels.join(' '));
     readout.replaceChildren(...labels.map(text => {
       const field = document.createElement('span');
       field.textContent = text;
       return field;
     }));
-    plot.querySelectorAll('svg').forEach(svg => {
-      const cursor = svg.querySelector('.cursor');
-      const x = 44 + (index + .5) * (svg.viewBox.baseVal.width - 56) / rows.length;
-      cursor.setAttribute('transform', `translate(${x} 0)`);
-      cursor.setAttribute('visibility', index === buyIndex ? 'hidden' : 'visible');
-    });
   }
   function inspect(event) {
     const svg = event.target.closest('svg');
@@ -1078,11 +1071,15 @@ function setupNoteChart(figure) {
     const width = svg.viewBox.baseVal.width;
     const x = (event.clientX - box.left) * width / box.width;
     const index = Math.floor((x - 44) * rows.length / (width - 56));
-    if (index !== Number(slider.value)) select(index);
+    if (index !== current) select(index);
   }
   plot.addEventListener('pointermove', inspect);
   plot.addEventListener('pointerdown', inspect);
-  slider.addEventListener('input', () => select(Number(slider.value)));
+  plot.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    select(current + (event.key === 'ArrowLeft' ? -1 : 1));
+  });
   figure.querySelector('button').addEventListener('click', () => select(buyIndex));
   select(buyIndex);
 }
