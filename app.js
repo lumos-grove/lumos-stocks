@@ -1125,12 +1125,14 @@ function setupLookthrough() {
   const more = $("#exposure-more");
   const rows = $("#exposure-rows");
 
+  const identifiedEtf = exposure.etf - exposure.unallocated;
   $("#lookthrough-overview").innerHTML = [
     ["股票与 ETF 市值", money(exposure.total)],
     ["已识别底层标的", `${exposure.securities.length} 只`],
-    ["ETF 间接敞口", `${money(exposure.etf - exposure.unallocated)} · ${pct(exposure.etf - exposure.unallocated)}`],
-    ...(exposure.unallocated ? [["ETF 未拆分", `${money(exposure.unallocated)} · ${pct(exposure.unallocated)}`]] : []),
-  ].map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join("");
+    ["直接持股", money(exposure.direct), pct(exposure.direct)],
+    ["ETF 间接敞口", money(identifiedEtf), pct(identifiedEtf)],
+  ].map(([label, value, ratio]) => `<div><span>${label}</span><strong>${value}</strong>${ratio ? `<small>占组合 ${ratio}</small>` : ""}</div>`).join("") +
+    (exposure.unallocated ? `<p>ETF 未拆分 ${money(exposure.unallocated)} · 占组合 ${pct(exposure.unallocated)}</p>` : "");
 
   function renderRows() {
     const query = search.value.trim().toLowerCase();
