@@ -71,14 +71,14 @@
       row(
         '03',
         '按 4% 年提款率覆盖生活费',
-        local ? '长期投资规划本金' : '证券账户累计入金',
+        '证券账户累计入金',
         capital,
         required,
         `每月目标 ${money(monthlyDraw)}，全年 ${money(monthlyDraw * 12)}。按当前本金估算，月均可提 ${money(draw)}。`,
       ) +
       `<details class="goal-basis"><summary>查看计算依据与统计范围</summary>
       <p>统计期为 ${start} 至 ${data.dataDate}。首页当前持仓累计净分红 ${money(flow.receivedNet)}，扣除统计期外 ${money(flow.receivedNet - currentNet)}，加上本年已清仓股票估算净分红 ${money(closedNet)}，合计 ${money(net)}。待到账不计入，部分到账日期按记录估计。</p>
-      <p>${profit === null ? '暂无完整的期初盈亏。' : `年内投资收益 = 已记录总盈亏 ${money(data.stats.totalPnl)} − 上年末累计盈亏 ${money(plan.openingProfit)}。`}包含股票、场内 ETF 及已清仓 REIT，排除新增本金，不再另加分红。未计场外基金和存款收益。</p>
+      <p>${profit === null ? '暂无完整的期初盈亏。' : `年内投资收益 = 已记录总盈亏 ${money(data.stats.totalPnl)} − 上年末累计盈亏 ${money(plan.openingProfit)}。`}包含股票、场内 ETF 及已清仓 REIT，排除新增本金，不再另加分红。本金仅统计证券账户累计入金。</p>
       </details></div>`;
   }
   if (local) {
