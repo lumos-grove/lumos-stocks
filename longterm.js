@@ -5,7 +5,7 @@ function longTerm() {
     target = flow.targetMonthly || 3000, // 同财务目标页的固定月分红目标
     progress = (monthly / target) * 100;
   const month = data.dataDate.slice(0, 7);
-  const receipts = flow.received.filter((x) => x.date.startsWith(month)).reduce((n, x) => n + x.net, 0);
+  const receipts = [...flow.received, ...flow.closed].filter((x) => x.date.includes(month)).reduce((n, x) => n + x.net, 0);
   const next = [...flow.announced].sort((a, b) =>
     (a.payDate || '9999').localeCompare(b.payDate || '9999'),
   )[0];
@@ -60,7 +60,7 @@ function longTerm() {
       <div class="lt-track"><i style="width:${Math.min(progress, 100)}%"></i></div>
       <div class="lt-line"><span>每月目标 ${money(target, 0)}</span><b>${number(progress)}%</b></div></div>
       <div><b>年度税前分红参考　${money(flow.annualGross)}</b><p>股票按 ${flow.referenceYear} 年派息，ETF 按近 12 个月派息，均以现有份额折算。实际到账月份和金额会有变化。</p><a href="#goals">查看财务目标 ↗</a></div></section>
-      <div class="lt-trio">${link('cashflow', '本月净实收', money(receipts), '当前持仓 · 累计 ' + money(flow.receivedNet))}${link('cashflow', '已公告待到账', money(flow.announcedGrossIfHeld), next ? `${esc(next.payDate || '日期待定')} · ${esc(next.name)}` : '暂无待到账分红')}${link('goals', '证券账户累计入金', money(data.stats.investedCapital, 0), '光大证券与东方财富，含账户闲置资金')}</div>
+      <div class="lt-trio">${link('cashflow', '本月净实收', money(receipts), '累计分红净额 ' + money(flow.lifetimeNet) + '（含已清仓，税款暂估）')}${link('cashflow', '已公告待到账', money(flow.announcedGrossIfHeld), next ? `${esc(next.payDate || '日期待定')} · ${esc(next.name)}` : '暂无待到账分红')}${link('goals', '证券账户累计入金', money(data.stats.investedCapital, 0), '光大证券与东方财富，含账户闲置资金')}</div>
       <section class="lt-expenses" aria-label="日常开销覆盖进度">
         <h2>分红能付哪些日常开销？</h2>
         <p>按年度税前分红参考额 ${money(available / 100)} 依次分配，覆盖全年后再计入下一项。</p>
@@ -69,10 +69,65 @@ function longTerm() {
       <details class="lt-routine"><summary>复盘节奏</summary><p>收盘后核对成交和到账。周末集中读重要公告，每月检查资金与行业占比。财报发布后复核分红能力，遇到重大变化及时处理。</p></details>
     </div>`,
   );
+  const alerts = data.poolAlerts;
+  if (alerts?.date === data.dataDate && alerts.items?.length) {
+    const guides = [
+      ['pb', '工商银行 中国银行 招商银行', '银行依靠资本开展信贷业务。结合 ROE、净息差和不良率，判断净资产能否持续创造利润。'],
+      ['pb', '中国人保', '投资损益会放大当期利润波动。先看股价相对净资产的位置，再核对财险综合成本率和偿付能力。'],
+      ['pb', '中国平安', '保险资产和负债期限长，单期利润易波动。还要核对寿险内含价值和新业务价值。'],
+      ['pb', '中信证券 国泰海通', '券商盈利随交易活跃度波动，结合资本回报和杠杆水平看市净率。'],
+      ['pb', '中国石油 中国海油 中国石化 中国神华 中煤能源 中粮糖业 中国铝业 云铝股份 紫金矿业 海螺水泥', '商品周期会让利润高点的 PE 显得很低。用 PB 辅助定位，再看成本、库存和资产减值风险。'],
+      ['dy', '招商公路 山东高速 粤高速A', '收费公路的现金分配直接影响收息回报，需结合剩余收费年限和改扩建支出。'],
+      ['dy', '长江电力 国投电力 中国广核 中国核电 上港集团 招商港口 中国移动 中国电信 洪城环境 首创环保 中国国贸', '从长期收息角度先比较历史派息回报，再核对现金回款、资本开支和派息能否持续。'],
+      ['pe', '伊利股份 安琪酵母 云南白药 华润三九 山西汾酒 五粮液 青岛啤酒 恒瑞医药 鱼跃医疗 华东医药 白云山 格力电器 海尔智家 美的集团 分众传媒 中创智领', '盈利能力和竞争优势较难从账面资产看全。用近十二个月利润衡量价格，同时核对利润周期及一次性损益。'],
+      ['pe', '比亚迪', '盈利增速对估值影响较大，PE 需结合销量、利润率与竞争格局解读。'],
+      ['pb', '隆基绿能 牧原股份', '利润容易随行业周期剧烈波动。PB 仅作辅助，还要核对产能、单位成本和资产减值风险。'],
+      [null, '广誉远', '优先核对持续盈利和回款能力，暂不指定单一估值指标。'],
+    ];
+    const labels = {pe: 'PE', pb: 'PB', dy: '股息率'};
+    const items = alerts.items.map((item) => {
+      const [key, , reason] = guides.find(([, names]) => names.split(' ').includes(item.name)) || [null, '', '企业类型尚待核对。'];
+      const focus = key && item[key + 'Percentile'] != null ? key : null;
+      const ranks = Object.entries(labels).map(([id, label]) => {
+        const rank = item[id + 'Percentile'];
+        return `<span class="rank-cell${focus === id ? ' main-rank' : ''}"><small>${label}分位${focus === id ? '<em>主看</em>' : ''}</small>${rank == null ? '—' : number(rank) + '%'}</span>`;
+      }).join('');
+      const samples = Object.entries(labels).map(([id, label]) => `${label} ${item[id+'Months'] ?? '—'} 个月`).join('，');
+      const stage = item.newLow ? '新低' : item.percentile <= 1 ? '极低' : item.percentile <= 5 ? '低位' : '偏低';
+      const period = item.period.slice(0, 4) + ({'03': '一季', '06': '半年', '09': '前三季', '12': '全年'})[item.period.slice(5, 7)];
+      const delta = Math.round((item.yieldPct - alerts.medianYield) * 100) / 100;
+      const relative = delta === 0 ? '与全池中位数持平' : `比全池中位数${delta > 0 ? '高' : '低'} ${number(Math.abs(delta))} 个百分点`;
+      const direction = item.j > item.previousJ ? '回升至' : item.j < item.previousJ ? '降至' : '持平于';
+      const comparison = item.roeChange == null ? '缺少可比同期数据' : Math.abs(item.roeChange) < 0.005 ? '与上年同期基本持平' :
+        `较上年同期的 ${number(item.priorRoe)}% ${item.roeChange > 0 ? '上升' : '下降'} ${number(Math.abs(item.roeChange))} 个百分点`;
+      return `<li><details class="alert-stock"><summary class="alert-grid">
+        <span><strong>${esc(item.name)}</strong><small>${esc(item.code)}</small></span>
+        <span><b>${number(item.percentile)}%</b><small>${stage}</small></span>
+        <span>${number(item.yieldPct)}%<small class="yield-rank" title="全池股息率排名，按显示值并列">${item.yieldRank} / ${alerts.poolSize} 名</small></span>
+        <span>${number(item.roe)}%<small>${esc(item.roeBasis)}</small></span>
+        <span class="valuation-strip">${ranks}</span>
+      </summary><div class="alert-reading">
+        <p><strong>${focus ? '主看 ' + labels[focus] : '估值参考'}</strong>${reason}${key && !focus ? '该指标当前无有效分位，暂不高亮。' : ''}</p>
+        <p><strong>有效样本</strong>${samples}。PE、PB 分位越低，估值倍数越低。股息率分位越高，当前股息率相对历史越高。</p>
+        <p><strong>收盘价</strong>${number(item.close)} 元，PE（TTM）${item.pe == null ? '—' : number(item.pe) + ' 倍'}，PB ${item.pb == null ? '—' : number(item.pb) + ' 倍'}。</p>
+        <p><strong>日 J</strong>从 ${number(item.previousJ)} ${direction} ${number(item.j)}。${item.short ? '上市以来' : '近五年'} ${item.sampleDays} 个交易日中，${item.lowerDays} 天更低。</p>
+        <p><strong>股息率</strong>${relative}，全池排名第 ${item.yieldRank}。</p>
+        <p><strong>ROE</strong>${esc(period)}${esc(item.roeBasis)} ${number(item.roe)}%，${comparison}。</p>
+      </div></details></li>`;
+    }).join('');
+    overview.querySelector('.lt-switch').insertAdjacentHTML('afterend',
+      `<details class="pool-alerts" open><summary><strong>近期关注</strong><span>${alerts.items.length} 家</span><time>${esc(alerts.date)} 收盘</time></summary>
+       <div class="alert-grid alert-head"><span>公司</span><span>J 分位</span><span>股息率</span><span>ROE</span></div>
+       <ul>${items}</ul><details class="alert-method"><summary>分析方法</summary>
+        <p><b>看估值</b>　蓝色标出按业务特点优先参考的指标，不代表买入信号。最近 60 个完整月末逐月使用未复权收盘价和当时已公告的财报、已除息派息，按已生效的送转调整。PE 用近十二个月每股收益，PB 用每股净资产。分位为历史值严格低于当前值的有效月份占比。分母非正、缺少有效派息或有效月份少于 48 个时，对应分位显示为“—”。</p>
+       <p><b>看走势</b>　日线前复权 KDJ（9,3,3），J = 3K − 2D。近五年中 J 严格低于今天的交易日数除以样本日数，不含今天。上市不足五年用上市以来可算数据。分位 ≤ 10% 入选，≤ 5% 为低位，≤ 1% 为极低，跌破前低单列新低。单日回升无法确认股价见底。</p>
+       <p><b>看收息</b>　最近已除息的年末派息（620 天内）加最近一期中期或季度派息（400 天内），按税前每股金额除以收盘价。全池 ${alerts.poolSize} 家按显示值从高到低排名，同值并列，中位数 ${number(alerts.medianYield)}%。跨行业排名只衡量股息率高低，未来派息可能变化。</p>
+       <p><b>看盈利</b>　中国银行、工商银行、招商银行的季度和中期加权 ROE 按累计原值 × 12 ÷ 报告期月数年化，其他公司保留累计值。年报直接使用全年值。同比按相同口径、未取整数据计算，年化值不代表全年预测。仅 J 分位触发提醒。数据来自东方财富，历史收盘价取自新浪财经，当日收盘价与腾讯行情核对。</p></details></details>`);
+  }
   function mode(name) {
     const quiet = name === 'quiet';
     for (const node of overview.children) {
-      if (node.matches('.lt-switch')) continue;
+      if (node.matches('.lt-switch, .pool-alerts')) continue;
       const hide = node.id === 'lt-home' ? !quiet : quiet;
       if (hide) node.style.setProperty('display', 'none', 'important');
       else node.style.removeProperty('display');

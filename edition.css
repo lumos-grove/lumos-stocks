@@ -607,8 +607,31 @@ main {
   }
 }
 @media (max-width: 860px) {
-  #fold {
+  #fold,
+  #sidebar,
+  #sidebar-backdrop,
+  #menu-button,
+  #dock-extra[hidden] {
     display: none;
+  }
+  #dock-extra {
+    position: absolute;
+    right: 10px;
+    bottom: calc(100% + 8px);
+    background: var(--paper-light);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 6px 28px #193e3526;
+  }
+  #dock-extra a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 20px;
+    font-size: 14px;
+    text-decoration: none;
   }
   .topbar {
     height: 52px;
@@ -625,7 +648,7 @@ main {
     border-top: 1px solid var(--line);
     padding: 5px 0 calc(env(safe-area-inset-bottom) + 5px);
   }
-  .dock > * {
+  .dock > :not([hidden]) {
     flex: 1;
     display: grid;
     place-items: center;

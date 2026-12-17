@@ -1,4 +1,76 @@
 /* Long-term overview */
+.pool-alerts {
+  background: var(--paper-light);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 5px 18px #193e350d;
+  margin-bottom: 24px;
+  padding: 0 20px;
+  font-variant-numeric: tabular-nums;
+}
+.pool-alerts { container-type: inline-size; }
+.pool-alerts summary { display: flex; gap: 9px; align-items: center; min-height: 44px; cursor: pointer; list-style: none; }
+.pool-alerts summary::-webkit-details-marker { display: none; }
+.pool-alerts summary::after {
+  content: ''; width: 6px; height: 6px; flex: none; margin: 0 3px 3px 0;
+  border: solid var(--muted); border-width: 0 1.4px 1.4px 0; transform: rotate(45deg);
+}
+.pool-alerts[open] > summary::after, .pool-alerts details[open] > summary::after { transform: rotate(225deg); margin-block: 3px 0; }
+.pool-alerts > summary { min-height: 54px; font-size: 16px; color: var(--forest); }
+.pool-alerts > summary span { font-size: 12px; padding: 2px 8px; background: #e7eee5; color: var(--forest); border-radius: 12px; }
+.pool-alerts time { margin-left: auto; }
+.pool-alerts ul { margin: 0; padding: 0; list-style: none; }
+.pool-alerts :is(small, time, p), .pool-alerts .alert-head { display: block; font: 12px/1.5 var(--sans); color: var(--muted); }
+.pool-alerts .alert-grid {
+  display: grid; grid-template-columns: 1.25fr 1fr 1.1fr 1fr 12px;
+  text-align: right; gap: 8px; align-items: center;
+}
+.pool-alerts .alert-grid > span:first-child { text-align: left; }
+.pool-alerts .alert-head { padding-bottom: 7px; }
+.pool-alerts .alert-stock { border-top: 1px solid var(--line); }
+.pool-alerts .alert-stock summary { padding: 11px 0; font-size: 15px; line-height: 1.4; font-weight: 550; }
+.pool-alerts .alert-stock summary::after { transform: rotate(-45deg); margin: 0 2px 0 auto; }
+.pool-alerts .alert-stock[open] summary::after { transform: rotate(45deg); }
+.pool-alerts .alert-stock small { margin-top: 2px; white-space: nowrap; }
+.pool-alerts .alert-stock b { color: #a14b21; }
+.pool-alerts .alert-stock summary::after { grid-column: 5; grid-row: 1; }
+.pool-alerts .valuation-strip {
+  display: grid; grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 3px; margin-top: 4px; background: #f3f4ef; border-radius: 10px;
+}
+.pool-alerts .rank-cell { padding: 6px 0; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 14px; }
+.pool-alerts .rank-cell small { margin: 0; }
+.pool-alerts .main-rank { color: #174e83; background: #dcebf9; border-radius: 8px; font-weight: 700; }
+.pool-alerts .main-rank small { color: inherit; font-weight: 600; }
+.pool-alerts .main-rank em { font: 11px/1.5 var(--sans); margin-left: 4px; padding: 1px 4px; border-radius: 4px; background: #235986; color: white; }
+@container (max-width: 630px) {
+  .pool-alerts .rank-cell { flex-direction: column; gap: 2px; }
+}
+@container (max-width: 310px) {
+  .pool-alerts .rank-cell small, .pool-alerts .main-rank em { font-size: 10px; }
+  .pool-alerts .main-rank em { margin-left: 2px; padding-inline: 2px; }
+}
+.pool-alerts .alert-reading { padding: 10px 12px; background: #f2f5ef; border-radius: 8px; margin-bottom: 12px; }
+.pool-alerts p { margin: 0; font-size: 13px; line-height: 1.7; }
+.pool-alerts p + p { margin-top: 5px; }
+.pool-alerts p strong { color: var(--forest); margin-right: 8px; }
+.pool-alerts .alert-method { border-top: 1px solid var(--line); }
+.pool-alerts .alert-method summary { font-size: 13px; color: var(--forest); }
+.pool-alerts .alert-method p:last-child { padding-bottom: 14px; }
+@media (max-width: 660px) { .pool-alerts { padding-inline: 14px; } }
+@container (max-width: 520px) {
+  .pool-alerts .alert-grid { grid-template-columns: 1.16fr .93fr 1.02fr .95fr 9px; gap: 5px; }
+
+  .pool-alerts .alert-stock summary { font-size: 14px; }
+}
+@container (max-width: 310px) {
+  .pool-alerts .alert-grid { grid-template-columns: 1.12fr .9fr 1fr .94fr; gap: 3px; }
+  .pool-alerts .alert-stock summary::after { display: none; }
+  .pool-alerts .alert-head { font-size: 11px; }
+  .pool-alerts .alert-stock summary { font-size: 13px; }
+  .pool-alerts .alert-stock small { font-size: 11px; }
+  .pool-alerts > summary { gap: 5px; font-size: 14px; }
+}
 .lt-switch,
 .lt-line {
   display: flex;

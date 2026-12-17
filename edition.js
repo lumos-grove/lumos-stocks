@@ -37,12 +37,31 @@
     'beforeend',
     `<nav class="dock" aria-label="常用页面">${['overview', 'holdings', 'cashflow', 'notes'].map((k, i) => `<a href="#${k}" data-route="${k}">${icon(k)}${['总览', '持仓', '分红', '笔记'][i]}</a>`).join('')}<button id="more-nav">${icon('more')}更多</button></nav><div id="read-line"></div>`,
   );
-  $('#more-nav').onclick = () => $('#menu-button').click();
+  const more = $('#more-nav');
+  more.insertAdjacentHTML('afterend', `<nav id="dock-extra" aria-label="更多页面" hidden>${['trades', 'lookthrough', 'goals'].map(k => `<a href="#${k}" data-route="${k}">${icon(k)}${routeNames[k]}</a>`).join('')}</nav>`);
+  const extra = $('#dock-extra');
+  more.setAttribute('aria-controls', extra.id);
+  function showExtra(open) {
+    extra.hidden = !open;
+    more.setAttribute('aria-expanded', String(open));
+  }
+  showExtra(false);
+  more.onclick = () => showExtra(extra.hidden);
+  document.addEventListener('click', (e) => {
+    if (!more.contains(e.target)) showExtra(false);
+  });
+  window.addEventListener('hashchange', () => showExtra(false));
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 860) showExtra(false);
+  });
   nav.addEventListener('click', (e) => {
     if (e.target.closest('a')) closeSidebar();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeSidebar();
+    if (e.key === 'Escape' && !extra.hidden) {
+      showExtra(false);
+      more.focus();
+    }
   });
   function fold(value) {
     document.body.classList.toggle('folded', value);
@@ -73,7 +92,7 @@
       'holdings',
       daily?.amount,
     ],
-    ['分红净实收', money(flow.receivedNet), '当前持仓累计到账', 'cashflow'],
+    ['累计分红净额', money(flow.lifetimeNet), '含已清仓 · 部分税款暂估', 'cashflow'],
   ];
   $('#overview-metrics').innerHTML = metrics
     .map(

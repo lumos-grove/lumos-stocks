@@ -1001,9 +1001,9 @@ function renderCashFlow() {
     ? `${number(flow.annualGross / marketTotal * 100)}%` : "—";
   $("#cashflow-annual-yield").textContent = `持仓股息率 ${portfolioYield}`;
   $("#cashflow-annual-basis").textContent = `股票 ${money(flow.stockAnnualGross)} · ETF ${money(flow.etfAnnualGross)}`;
-  $("#cashflow-received-gross").textContent = money(flow.receivedGross);
-  $("#cashflow-tax-total").textContent = money(flow.confirmedTax);
-  $("#cashflow-net-total").textContent = money(flow.receivedNet);
+  $("#cashflow-received-gross").textContent = money(flow.lifetimeGross);
+  $("#cashflow-tax-total").textContent = money(flow.lifetimeTax);
+  $("#cashflow-net-total").textContent = money(flow.lifetimeNet);
   $("#cashflow-method").textContent = `股票按 ${flow.referenceYear} 年每股税前分红、ETF 按 ${flow.etfReferenceStart} 至 ${flow.etfReferenceEnd} 已公布的每份派息，均乘以当前持仓计算年参考额；${flow.etfNoHistoryCount} 只 ETF 近 12 个月无已核派息，暂按零计。持仓股息率以 ${data.dataDate} 股票与 ETF 收盘市值为分母。ETF 派息记录核对至 ${flow.etfDividendAsOf}；预计金额不代表未来分红承诺，实际到账及税款仍按流水计算。`;
 
   $("#cashflow-announced-caption").textContent = `${flow.announced.length} 笔（ETF ${flow.etfAnnouncedCount} 笔）· 按当前份额或股数估算 ${money(flow.announcedGrossIfHeld)} · ETF ${flow.etfHoldingsCount} 只核对至 ${flow.etfAnnouncementsAsOf}`;
@@ -1037,11 +1037,11 @@ function renderCashFlow() {
       <div class="cashflow-ledger-date"><time>${esc(item.date)}</time>${item.dateNote ? `<small>${esc(item.dateNote)}</small>` : ""}</div>
       <div class="cashflow-ledger-company"><strong>${esc(item.name)}</strong><small>${esc(item.period)}${item.shares ? ` · ${number(item.shares, 0)} ${item.unit || "股"}` : ""}</small></div>
       <div class="cashflow-ledger-number"><span>分红毛额</span><strong>${money(item.gross)}</strong></div>
-      <div class="cashflow-ledger-number cashflow-tax"><span>红利税</span><strong>${item.tax ? `−${money(item.tax)}` : "—"}</strong><small>${historical ? "依历史记录核算" : (item.taxDate ? `扣税 ${esc(item.taxDate)}` : esc(item.taxStatus))}</small></div>
+      <div class="cashflow-ledger-number cashflow-tax"><span>红利税</span><strong>${item.tax ? `−${money(item.tax)}` : "—"}</strong><small>${historical && !item.taxDate && !item.taxStatus ? "历史税款估算" : (item.taxDate ? `扣税 ${esc(item.taxDate)}` : esc(item.taxStatus))}</small></div>
       <div class="cashflow-ledger-number cashflow-net"><span>${historical ? "净额" : "净实收"}</span><strong>${money(item.net)}</strong></div>
     </div>`;
   $("#cashflow-received-list").innerHTML = flow.received.map((item) => ledgerRow(item, false)).join("");
-  $("#cashflow-closed-note").textContent = `${flow.closed.length} 笔历史清仓分红：毛额 ${money(flow.closedGross)}，红利税 ${money(flow.closedEstimatedTax)}，净额 ${money(flow.closedNetEstimate)}。税款按持有期或券商汇总核算，与上方当前持仓到账分列。`;
+  $("#cashflow-closed-note").textContent = `${flow.closed.length} 笔历史清仓分红：毛额 ${money(flow.closedGross)}，红利税 ${money(flow.closedEstimatedTax)}，净额 ${money(flow.closedNetEstimate)}。部分历史税款按持有期估算。`;
   $("#cashflow-closed-list").innerHTML = flow.closed.map((item) => ledgerRow(item, true)).join("");
 }
 

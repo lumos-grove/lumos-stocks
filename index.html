@@ -12,9 +12,9 @@
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="styles.css?v=3571df18970f">
-  <link rel="stylesheet" href="edition.css?v=792b34ee1bf9">
+  <link rel="stylesheet" href="edition.css?v=149f4790d5d0">
   <link rel="stylesheet" href="goals.css?v=efebf8526fc7">
-  <link rel="stylesheet" href="longterm.css?v=3852722c1d06">
+  <link rel="stylesheet" href="longterm.css?v=dc2f5712c7c6">
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -213,9 +213,9 @@
             <span>当前持仓预计年分红 · 税前</span><strong id="cashflow-annual-total"></strong>
             <div class="cashflow-figure-foot"><small id="cashflow-annual-yield"></small><small id="cashflow-annual-basis"></small></div>
           </article>
-          <article class="cashflow-figure"><span>当前持仓累计到账</span><strong id="cashflow-received-gross"></strong><small>毛额</small></article>
-          <article class="cashflow-figure"><span>已确认红利税</span><strong id="cashflow-tax-total"></strong><small>按实际扣款记录</small></article>
-          <article class="cashflow-figure"><span>当前持仓净实收</span><strong id="cashflow-net-total"></strong><small>到账毛额 − 已确认税款</small></article>
+          <article class="cashflow-figure"><span>累计分红到账</span><strong id="cashflow-received-gross"></strong><small>税前 · 含已清仓</small></article>
+          <article class="cashflow-figure"><span>累计红利税</span><strong id="cashflow-tax-total"></strong><small>含历史估算税款</small></article>
+          <article class="cashflow-figure"><span>累计分红净额</span><strong id="cashflow-net-total"></strong><small>累计到账减红利税 · 暂计</small></article>
         </div>
         <p class="cashflow-method" id="cashflow-method"></p>
 
@@ -230,13 +230,13 @@
         </section>
 
         <section class="cashflow-section" aria-labelledby="cashflow-received-title">
-          <div class="section-heading"><div><span class="section-number">03</span><h2 id="cashflow-received-title">到账与扣税</h2></div><p id="cashflow-received-caption"></p></div>
+          <div class="section-heading"><div><span class="section-number">03</span><h2 id="cashflow-received-title">当前持仓的到账与扣税</h2></div><p id="cashflow-received-caption"></p></div>
           <div class="cashflow-ledger-head" aria-hidden="true"><span>到账日期</span><span>标的 / 批次</span><span>分红毛额</span><span>红利税</span><span>净实收</span></div>
           <div id="cashflow-received-list"></div>
         </section>
 
         <section class="cashflow-section" aria-labelledby="cashflow-closed-title">
-          <div class="section-heading"><div><span class="section-number">04</span><h2 id="cashflow-closed-title">已清仓期间的分红</h2></div><p>与当前持仓净实收分列</p></div>
+          <div class="section-heading"><div><span class="section-number">04</span><h2 id="cashflow-closed-title">已清仓标的的历史分红</h2></div><p>与累计分红净额分列</p></div>
           <p class="cashflow-closed-note" id="cashflow-closed-note"></p>
           <div class="cashflow-ledger-head" aria-hidden="true"><span>到账日期</span><span>标的 / 批次</span><span>分红毛额</span><span>红利税</span><span>净额</span></div>
           <div id="cashflow-closed-list"></div>
@@ -307,12 +307,12 @@
     <div id="dialog-content"></div>
   </dialog>
 
-  <script src="data.js?v=d8f9f85c73a9"></script>
-  <script src="performance-data.js?v=aae427854c05"></script>
+  <script src="data.js?v=e75491763ef5"></script>
+  <script src="performance-data.js?v=4f05b1e98cf9"></script>
   <script src="notes-data.js?v=c32f1f516704"></script>
-  <script src="app.js?v=bdca2bcf650c"></script>
-  <script src="goals.js?v=905f54d3153a"></script>
-  <script src="edition.js?v=ffa7e4cd4f4c"></script>
-  <script src="longterm.js?v=8e3c0a09265f"></script>
+  <script src="app.js?v=ace826f9263e"></script>
+  <script src="goals.js?v=3ac54985d745"></script>
+  <script src="edition.js?v=110090bff421"></script>
+  <script src="longterm.js?v=18581df6e43d"></script>
 </body>
 </html>
