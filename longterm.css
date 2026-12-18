@@ -34,8 +34,14 @@
 .pool-alerts .alert-stock small { margin-top: 2px; white-space: nowrap; }
 .pool-alerts .alert-stock b { color: #a14b21; }
 .pool-alerts .alert-stock summary::after { grid-column: 5; grid-row: 1; }
+.pool-alerts .alert-signal {
+  grid-column: 1 / -1; grid-row: 2; display: flex; gap: 4px 10px; align-items: center;
+  flex-wrap: wrap; color: var(--muted); font: 12px/1.6 var(--sans); text-align: left;
+}
+.pool-alerts .alert-signal strong { padding: 1px 6px; border-radius: 5px; color: #89431e; background: #f9ecdf; }
+.pool-alerts .alert-more { width: 100%; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--forest); min-height: 44px; cursor: pointer; font-size: 13px; }
 .pool-alerts .valuation-strip {
-  display: grid; grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: grid; grid-column: 1 / -1; grid-row: 3; grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 3px; margin-top: 4px; background: #f3f4ef; border-radius: 10px;
 }
 .pool-alerts .rank-cell { padding: 6px 0; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 14px; }

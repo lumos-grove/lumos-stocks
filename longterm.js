@@ -93,7 +93,7 @@ function longTerm() {
         return `<span class="rank-cell${focus === id ? ' main-rank' : ''}"><small>${label}分位${focus === id ? '<em>主看</em>' : ''}</small>${rank == null ? '—' : number(rank) + '%'}</span>`;
       }).join('');
       const samples = Object.entries(labels).map(([id, label]) => `${label} ${item[id+'Months'] ?? '—'} 个月`).join('，');
-      const stage = item.newLow ? '新低' : item.percentile <= 1 ? '极低' : item.percentile <= 5 ? '低位' : '偏低';
+      const stage = !item.jHit ? '未触发' : item.newLow ? '新低' : item.percentile <= 1 ? '极低' : item.percentile <= 5 ? '低位' : '偏低';
       const period = item.period.slice(0, 4) + ({'03': '一季', '06': '半年', '09': '前三季', '12': '全年'})[item.period.slice(5, 7)];
       const delta = Math.round((item.yieldPct - alerts.medianYield) * 100) / 100;
       const relative = delta === 0 ? '与全池中位数持平' : `比全池中位数${delta > 0 ? '高' : '低'} ${number(Math.abs(delta))} 个百分点`;
@@ -102,11 +102,14 @@ function longTerm() {
         `较上年同期的 ${number(item.priorRoe)}% ${item.roeChange > 0 ? '上升' : '下降'} ${number(Math.abs(item.roeChange))} 个百分点`;
       return `<li><details class="alert-stock"><summary class="alert-grid">
         <span><strong>${esc(item.name)}</strong><small>${esc(item.code)}</small></span>
-        <span><b>${number(item.percentile)}%</b><small>${stage}</small></span>
+        <span>${item.jHit ? `<b>${number(item.percentile)}%</b>` : `${number(item.percentile)}%`}<small>${stage}</small></span>
         <span>${number(item.yieldPct)}%<small class="yield-rank" title="全池股息率排名，按显示值并列">${item.yieldRank} / ${alerts.poolSize} 名</small></span>
         <span>${number(item.roe)}%<small>${esc(item.roeBasis)}</small></span>
+        <span class="alert-signal"><strong>${item.jHit ? (item.drawdownHit ? 'J 低位 · 回撤' : 'J 低位') : '回撤'}</strong>
+          ${item.drawdownRatio == null ? '回撤数据暂缺' : `回撤 ${number(item.drawdown)}% <span>占历史最大 ${number(item.drawdownRatio)}%</span>`}</span>
         <span class="valuation-strip">${ranks}</span>
       </summary><div class="alert-reading">
+        ${item.drawdownRatio == null ? '' : `<p><strong>近三年含息回撤</strong>自 ${esc(item.peakDate)} 高点回落 ${number(item.drawdown)}%。此前最大回撤 ${number(item.maxDrawdown)}%（${esc(item.worstPeak)} 至 ${esc(item.worstTrough)}），提醒线为 ${number(item.maxDrawdown * 0.8)}%。</p>`}
         <p><strong>${focus ? '主看 ' + labels[focus] : '估值参考'}</strong>${reason}${key && !focus ? '该指标当前无有效分位，暂不高亮。' : ''}</p>
         <p><strong>有效样本</strong>${samples}。PE、PB 分位越低，估值倍数越低。股息率分位越高，当前股息率相对历史越高。</p>
         <p><strong>收盘价</strong>${number(item.close)} 元，PE（TTM）${item.pe == null ? '—' : number(item.pe) + ' 倍'}，PB ${item.pb == null ? '—' : number(item.pb) + ' 倍'}。</p>
@@ -118,11 +121,25 @@ function longTerm() {
     overview.querySelector('.lt-switch').insertAdjacentHTML('afterend',
       `<details class="pool-alerts" open><summary><strong>近期关注</strong><span>${alerts.items.length} 家</span><time>${esc(alerts.date)} 收盘</time></summary>
        <div class="alert-grid alert-head"><span>公司</span><span>J 分位</span><span>股息率</span><span>ROE</span></div>
-       <ul>${items}</ul><details class="alert-method"><summary>分析方法</summary>
+       <ul>${items}</ul>
+       ${alerts.items.length > 2 ? `<button type="button" class="alert-more" aria-expanded="false">展开其余 ${alerts.items.length - 2} 家</button>` : ''}
+       <details class="alert-method"><summary>分析方法</summary>
+        <p><b>看回撤</b>　近三年内，当前从含息净值高点回落的幅度达到此前最大回撤的 80% 即提醒。历史最大回撤不含当天，按税前分红再投资并处理送转。占比可超过 100%，历史跌幅不代表未来下限。两项条件独立触发，重复入选只显示一次。</p>
         <p><b>看估值</b>　蓝色标出按业务特点优先参考的指标，不代表买入信号。最近 60 个完整月末逐月使用未复权收盘价和当时已公告的财报、已除息派息，按已生效的送转调整。PE 用近十二个月每股收益，PB 用每股净资产。分位为历史值严格低于当前值的有效月份占比。分母非正、缺少有效派息或有效月份少于 48 个时，对应分位显示为“—”。</p>
        <p><b>看走势</b>　日线前复权 KDJ（9,3,3），J = 3K − 2D。近五年中 J 严格低于今天的交易日数除以样本日数，不含今天。上市不足五年用上市以来可算数据。分位 ≤ 10% 入选，≤ 5% 为低位，≤ 1% 为极低，跌破前低单列新低。单日回升无法确认股价见底。</p>
        <p><b>看收息</b>　最近已除息的年末派息（620 天内）加最近一期中期或季度派息（400 天内），按税前每股金额除以收盘价。全池 ${alerts.poolSize} 家按显示值从高到低排名，同值并列，中位数 ${number(alerts.medianYield)}%。跨行业排名只衡量股息率高低，未来派息可能变化。</p>
-       <p><b>看盈利</b>　中国银行、工商银行、招商银行的季度和中期加权 ROE 按累计原值 × 12 ÷ 报告期月数年化，其他公司保留累计值。年报直接使用全年值。同比按相同口径、未取整数据计算，年化值不代表全年预测。仅 J 分位触发提醒。数据来自东方财富，历史收盘价取自新浪财经，当日收盘价与腾讯行情核对。</p></details></details>`);
+       <p><b>看盈利</b>　中国银行、工商银行、招商银行的季度和中期加权 ROE 按累计原值 × 12 ÷ 报告期月数年化，其他公司保留累计值。年报直接使用全年值。同比按相同口径、未取整数据计算，年化值不代表全年预测。数据来自东方财富，估值和回撤的历史收盘价取自新浪财经，当日收盘价与腾讯行情核对。</p></details></details>`);
+    const more = overview.querySelector('.alert-more');
+    if (more) {
+      const extra = [...overview.querySelectorAll('.alert-stock')].slice(2);
+      const showMore = open => {
+        for (const node of extra) node.parentElement.hidden = !open;
+        more.setAttribute('aria-expanded', String(open));
+        more.textContent = open ? '收起更多公司' : `展开其余 ${extra.length} 家`;
+      };
+      showMore(false);
+      more.addEventListener('click', () => showMore(more.getAttribute('aria-expanded') !== 'true'));
+    }
   }
   function mode(name) {
     const quiet = name === 'quiet';
