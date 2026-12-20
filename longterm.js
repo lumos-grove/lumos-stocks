@@ -85,9 +85,25 @@ function longTerm() {
       [null, '广誉远', '优先核对持续盈利和回款能力，暂不指定单一估值指标。'],
     ];
     const labels = {pe: 'PE', pb: 'PB', dy: '股息率'};
-    const items = alerts.items.map((item) => {
+    const signals = { jHit: 'J 低位', drawdownHit: '深度回撤', priceHit: '长期低位' };
+    function priceBar(item, years) {
+      const rank = item.priceRanks?.[years];
+      const label = `${years} 年价格分位`;
+      if (rank == null) return `<span class="price-rank">${label}<span>历史不足</span></span>`;
+      const level = rank <= 1 ? '极低位' : rank <= 10 ? '低位' : rank <= 20 ? '偏低位' : '';
+      return `<span class="price-rank${level ? ' is-low' : ''}">${label}<span>${level} ${number(rank)}%</span>
+        <span class="price-track" aria-hidden="true" style="--position:${rank}%"></span></span>`;
+    }
+    const previewLimit = 5;
+    const ranked = alerts.items.map(item => {
       const [key, , reason] = guides.find(([, names]) => names.split(' ').includes(item.name)) || [null, '', '企业类型尚待核对。'];
       const focus = key && item[key + 'Percentile'] != null ? key : null;
+      const rank = focus ? item[focus + 'Percentile'] : null;
+      const valuation = rank == null ? 101 : focus === 'dy' ? 100 - rank : rank;
+      const hits = Object.keys(signals).filter(signal => item[signal]);
+      return {item, key, focus, reason, valuation, hits};
+    }).sort((a, b) => b.hits.length - a.hits.length || a.valuation - b.valuation);
+    const items = ranked.map(({item, key, focus, reason, hits}) => {
       const ranks = Object.entries(labels).map(([id, label]) => {
         const rank = item[id + 'Percentile'];
         return `<span class="rank-cell${focus === id ? ' main-rank' : ''}"><small>${label}分位${focus === id ? '<em>主看</em>' : ''}</small>${rank == null ? '—' : number(rank) + '%'}</span>`;
@@ -105,10 +121,12 @@ function longTerm() {
         <span>${item.jHit ? `<b>${number(item.percentile)}%</b>` : `${number(item.percentile)}%`}<small>${stage}</small></span>
         <span>${number(item.yieldPct)}%<small class="yield-rank" title="全池股息率排名，按显示值并列">${item.yieldRank} / ${alerts.poolSize} 名</small></span>
         <span>${number(item.roe)}%<small>${esc(item.roeBasis)}</small></span>
-        <span class="alert-signal"><strong>${item.jHit ? (item.drawdownHit ? 'J 低位 · 回撤' : 'J 低位') : '回撤'}</strong>
+        <span class="alert-signal">${hits.map(key => `<strong class="${key}">${signals[key]}</strong>`).join('')}
           ${item.drawdownRatio == null ? '回撤数据暂缺' : `回撤 ${number(item.drawdown)}% <span>占历史最大 ${number(item.drawdownRatio)}%</span>`}</span>
+        <span class="price-strip">${priceBar(item, 3)}${priceBar(item, 5)}</span>
         <span class="valuation-strip">${ranks}</span>
       </summary><div class="alert-reading">
+        <p><strong>价格位置</strong>圆点越靠左，当前股价在历史上越低。绿色区间为最低 20%。价格分位只反映历史位置，估值还要结合盈利与分红判断。</p>
         ${item.drawdownRatio == null ? '' : `<p><strong>近三年含息回撤</strong>自 ${esc(item.peakDate)} 高点回落 ${number(item.drawdown)}%。此前最大回撤 ${number(item.maxDrawdown)}%（${esc(item.worstPeak)} 至 ${esc(item.worstTrough)}），提醒线为 ${number(item.maxDrawdown * 0.8)}%。</p>`}
         <p><strong>${focus ? '主看 ' + labels[focus] : '估值参考'}</strong>${reason}${key && !focus ? '该指标当前无有效分位，暂不高亮。' : ''}</p>
         <p><strong>有效样本</strong>${samples}。PE、PB 分位越低，估值倍数越低。股息率分位越高，当前股息率相对历史越高。</p>
@@ -122,8 +140,10 @@ function longTerm() {
       `<details class="pool-alerts" open><summary><strong>近期关注</strong><span>${alerts.items.length} 家</span><time>${esc(alerts.date)} 收盘</time></summary>
        <div class="alert-grid alert-head"><span>公司</span><span>J 分位</span><span>股息率</span><span>ROE</span></div>
        <ul>${items}</ul>
-       ${alerts.items.length > 2 ? `<button type="button" class="alert-more" aria-expanded="false">展开其余 ${alerts.items.length - 2} 家</button>` : ''}
+       ${ranked.length > previewLimit ? '<button type="button" class="alert-more" aria-expanded="false"></button>' : ''}
        <details class="alert-method"><summary>分析方法</summary>
+        <p><b>展示顺序</b>　默认展示前 ${previewLimit} 家。命中标签多的优先，数量相同时按蓝色标出的主看指标排序。市盈率和市净率分位越低越靠前，股息率分位越高越靠前。缺少主看指标的排在同档末尾。排序仅用于安排复核顺序。</p>
+        <p><b>看长期低位</b>　分别统计过去 3 年和 5 年中，前复权收盘价严格低于今天的交易日占比，不含今天。任一完整窗口分位 ≤ 20% 即入选。≤ 1% 为极低位，超过 1% 至 10% 为低位，超过 10% 至 20% 为偏低位。历史不足的窗口不参与判断。多项同时触发的公司优先展示，合计只计一次。</p>
         <p><b>看回撤</b>　近三年内，当前从含息净值高点回落的幅度达到此前最大回撤的 80% 即提醒。历史最大回撤不含当天，按税前分红再投资并处理送转。占比可超过 100%，历史跌幅不代表未来下限。两项条件独立触发，重复入选只显示一次。</p>
         <p><b>看估值</b>　蓝色标出按业务特点优先参考的指标，不代表买入信号。最近 60 个完整月末逐月使用未复权收盘价和当时已公告的财报、已除息派息，按已生效的送转调整。PE 用近十二个月每股收益，PB 用每股净资产。分位为历史值严格低于当前值的有效月份占比。分母非正、缺少有效派息或有效月份少于 48 个时，对应分位显示为“—”。</p>
        <p><b>看走势</b>　日线前复权 KDJ（9,3,3），J = 3K − 2D。近五年中 J 严格低于今天的交易日数除以样本日数，不含今天。上市不足五年用上市以来可算数据。分位 ≤ 10% 入选，≤ 5% 为低位，≤ 1% 为极低，跌破前低单列新低。单日回升无法确认股价见底。</p>
@@ -131,11 +151,11 @@ function longTerm() {
        <p><b>看盈利</b>　中国银行、工商银行、招商银行的季度和中期加权 ROE 按累计原值 × 12 ÷ 报告期月数年化，其他公司保留累计值。年报直接使用全年值。同比按相同口径、未取整数据计算，年化值不代表全年预测。数据来自东方财富，估值和回撤的历史收盘价取自新浪财经，当日收盘价与腾讯行情核对。</p></details></details>`);
     const more = overview.querySelector('.alert-more');
     if (more) {
-      const extra = [...overview.querySelectorAll('.alert-stock')].slice(2);
-      const showMore = open => {
-        for (const node of extra) node.parentElement.hidden = !open;
-        more.setAttribute('aria-expanded', String(open));
-        more.textContent = open ? '收起更多公司' : `展开其余 ${extra.length} 家`;
+      const extra = [...overview.querySelectorAll('.alert-stock')].slice(previewLimit);
+      const showMore = expanded => {
+        for (const node of extra) node.parentElement.hidden = !expanded;
+        more.setAttribute('aria-expanded', String(expanded));
+        more.textContent = expanded ? '收起更多公司' : `展开其余 ${extra.length} 家`;
       };
       showMore(false);
       more.addEventListener('click', () => showMore(more.getAttribute('aria-expanded') !== 'true'));

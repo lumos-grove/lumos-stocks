@@ -39,10 +39,50 @@
   flex-wrap: wrap; color: var(--muted); font: 12px/1.6 var(--sans); text-align: left;
 }
 .pool-alerts .alert-signal strong { padding: 1px 6px; border-radius: 5px; color: #89431e; background: #f9ecdf; }
+.pool-alerts .alert-signal .priceHit { color: #175744; background: #e0efe6; }
+.price-strip {
+  grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 28px; padding: 4px 5px 6px; text-align: left;
+}
+.price-rank {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px;
+  color: var(--muted); font: 12px/1.5 var(--sans); font-variant-numeric: tabular-nums;
+}
+.price-rank > span:first-child { color: #495857; font-weight: 600; }
+.price-rank.is-low > span:first-child { color: #15614a; }
+.price-track {
+  position: relative; width: 100%; height: 5px; border-radius: 5px;
+  background: linear-gradient(to right, #acd2be 20%, #e3e7e3 20%);
+}
+.price-track::after {
+  content: ''; position: absolute; left: var(--position); top: 50%; transform: translate(-50%, -50%);
+  width: 10px; height: 10px; border-radius: 50%; background: #586865; box-shadow: 0 0 0 2px var(--paper-light);
+}
+.is-low .price-track::after { background: #146349; }
+@container (max-width: 470px) {
+  .price-strip { grid-template-columns: 1fr; margin-block: 3px; }
+}
 .pool-alerts .alert-more { width: 100%; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--forest); min-height: 44px; cursor: pointer; font-size: 13px; }
 .pool-alerts .valuation-strip {
-  display: grid; grid-column: 1 / -1; grid-row: 3; grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: grid; grid-column: 1 / -1; grid-row: 4; grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 3px; margin-top: 4px; background: #f3f4ef; border-radius: 10px;
+}
+@container (min-width: 600px) {
+  .pool-alerts .alert-grid {
+    grid-template-columns: minmax(80px, 1fr) minmax(238px, 3fr) 1fr 1.25fr 1.1fr 12px;
+  }
+  .pool-alerts .alert-head::before { content: ''; grid-area: 1 / 2; }
+  .pool-alerts .alert-stock summary::after { grid-column: 6; }
+  .pool-alerts .price-strip {
+    grid-area: 1 / 2; grid-template-columns: 1fr; gap: 4px; padding: 0;
+  }
+  .pool-alerts .price-rank {
+    display: grid; grid-template-columns: auto 1fr 7.8em; align-items: center;
+    gap: 9px; white-space: nowrap;
+  }
+  .pool-alerts .price-rank > span:first-child { grid-area: 1 / 3; text-align: right; }
+  .pool-alerts .price-track { grid-area: 1 / 2; }
+  .pool-alerts .valuation-strip { grid-row: 3; }
 }
 .pool-alerts .rank-cell { padding: 6px 0; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 14px; }
 .pool-alerts .rank-cell small { margin: 0; }
