@@ -144,8 +144,8 @@ function longTerm() {
   function mode(name) {
     const quiet = name === 'quiet';
     for (const node of overview.children) {
-      if (node.matches('.lt-switch, .pool-alerts')) continue;
-      const hide = node.id === 'lt-home' ? !quiet : quiet;
+      if (node.matches('.lt-switch')) continue;
+      const hide = node.matches('#lt-home, .pool-alerts') ? !quiet : quiet;
       if (hide) node.style.setProperty('display', 'none', 'important');
       else node.style.removeProperty('display');
     }
