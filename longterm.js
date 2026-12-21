@@ -118,6 +118,7 @@ function longTerm() {
         `较上年同期的 ${number(item.priorRoe)}% ${item.roeChange > 0 ? '上升' : '下降'} ${number(Math.abs(item.roeChange))} 个百分点`;
       return `<li><details class="alert-stock"><summary class="alert-grid">
         <span><strong>${esc(item.name)}</strong><small>${esc(item.code)}</small></span>
+        <span class="alert-close">${number(item.close)}</span>
         <span>${item.jHit ? `<b>${number(item.percentile)}%</b>` : `${number(item.percentile)}%`}<small>${stage}</small></span>
         <span>${number(item.yieldPct)}%<small class="yield-rank" title="全池股息率排名，按显示值并列">${item.yieldRank} / ${alerts.poolSize} 名</small></span>
         <span>${number(item.roe)}%<small>${esc(item.roeBasis)}</small></span>
@@ -138,7 +139,7 @@ function longTerm() {
     }).join('');
     overview.querySelector('.lt-switch').insertAdjacentHTML('afterend',
       `<details class="pool-alerts" open><summary><strong>近期关注</strong><span>${alerts.items.length} 家</span><time>${esc(alerts.date)} 收盘</time></summary>
-       <div class="alert-grid alert-head"><span>公司</span><span>J 分位</span><span>股息率</span><span>ROE</span></div>
+       <div class="alert-grid alert-head"><span>公司</span><span>收盘价</span><span>J 分位</span><span>股息率</span><span>ROE</span></div>
        <ul>${items}</ul>
        ${ranked.length > previewLimit ? '<button type="button" class="alert-more" aria-expanded="false"></button>' : ''}
        <details class="alert-method"><summary>分析方法</summary>
