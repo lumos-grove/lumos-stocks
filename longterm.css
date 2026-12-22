@@ -19,6 +19,17 @@
 .pool-alerts > summary { min-height: 54px; font-size: 16px; color: var(--forest); }
 .pool-alerts > summary span { font-size: 12px; padding: 2px 8px; background: #e7eee5; color: var(--forest); border-radius: 12px; }
 .pool-alerts time { margin-left: auto; }
+.alert-industries {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0;
+  margin: -3px 0 14px; color: var(--muted); font: 12px/1.6 var(--sans);
+}
+.alert-industries span { white-space: nowrap; }
+.alert-industries span + span::before { content: '·'; margin-inline: 7px; }
+.alert-industries strong { color: var(--forest); margin-left: auto; font-weight: 600; }
+@container (max-width: 560px) {
+  .alert-industries strong { flex-basis: 100%; }
+  .alert-industries span + span::before { margin-inline: 4px; }
+}
 .pool-alerts ul { margin: 0; padding: 0; list-style: none; }
 .pool-alerts :is(small, time, p), .pool-alerts .alert-head { display: block; font: 12px/1.5 var(--sans); color: var(--muted); }
 .pool-alerts .alert-grid {

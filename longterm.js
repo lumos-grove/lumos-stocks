@@ -94,16 +94,47 @@ function longTerm() {
       return `<span class="price-rank${level ? ' is-low' : ''}">${label}<span>${level} ${number(rank)}%</span>
         <span class="price-track" aria-hidden="true" style="--position:${rank}%"></span></span>`;
     }
-    const previewLimit = 5;
-    const ranked = alerts.items.map(item => {
+    const previewLimit = 3;
+    function industrySummary(items) {
+      if (!items.length || items.some(item => !item.industry)) return '';
+      function counts(rows) {
+        const totals = new Map();
+        for (const {industry} of rows) totals.set(industry, (totals.get(industry) || 0) + 1);
+        return [...totals].sort((a, b) => b[1] - a[1]);
+      }
+      const top = counts(items).slice(0, 3);
+      const other = items.length - top.reduce((sum, [, n]) => sum + n, 0);
+      if (other) top.push(['其他', other]);
+      const parts = top.map(([name, n]) => `<span>${esc(name)} ${n} 家</span>`);
+      const oversold = items.filter(item => item.jHit);
+      const [leader, n] = counts(oversold)[0] || [];
+      const hint = n >= 3 && n * 2 >= oversold.length
+        ? `<strong>J 低位共 ${oversold.length} 家，其中${esc(leader)} ${n} 家</strong>` : '';
+      return `<div class="alert-industries">${parts.join('')}${hint}</div>`;
+    }
+    // Weight ranks rather than raw values, which use different scales.
+    const weights = [50, 25, 25]; // J percentile, dividend yield, ROE
+    const candidates = alerts.items.map(item => {
+      const months = Number(item.period.slice(5, 7));
+      const roe = item.roeBasis === '累计' ? item.roe * 12 / months : item.roe;
+      const metrics = [item.percentile, -item.yieldPct, -roe];
+      const complete = [item.percentile, item.yieldPct, item.roe, roe].every(Number.isFinite);
+      return {item, metrics, complete};
+    });
+    const peers = candidates.filter(row => row.complete);
+    const ranked = candidates.map(({item, metrics, complete}) => {
       const [key, , reason] = guides.find(([, names]) => names.split(' ').includes(item.name)) || [null, '', '企业类型尚待核对。'];
       const focus = key && item[key + 'Percentile'] != null ? key : null;
-      const rank = focus ? item[focus + 'Percentile'] : null;
-      const valuation = rank == null ? 101 : focus === 'dy' ? 100 - rank : rank;
+      const total = complete ? metrics.reduce((sum, value, i) => sum + weights[i] * peers.reduce((n, peer) => {
+        const other = peer.metrics[i];
+        return n + (other < value ? 1 : other === value ? 0.5 : 0);
+      }, 0), 0) : Infinity;
       const hits = Object.keys(signals).filter(signal => item[signal]);
-      return {item, key, focus, reason, valuation, hits};
-    }).sort((a, b) => b.hits.length - a.hits.length || a.valuation - b.valuation);
-    const items = ranked.map(({item, key, focus, reason, hits}) => {
+      return {item, key, focus, reason, total, hits};
+    }).sort((a, b) => a.total - b.total || a.item.percentile - b.item.percentile || a.item.code.localeCompare(b.item.code));
+    const preview = ranked.filter(row => row.item.jHit).slice(0, previewLimit);
+    const ordered = [...preview, ...ranked.filter(row => !preview.includes(row))];
+    const items = ordered.map(({item, key, focus, reason, hits}) => {
       const ranks = Object.entries(labels).map(([id, label]) => {
         const rank = item[id + 'Percentile'];
         return `<span class="rank-cell${focus === id ? ' main-rank' : ''}"><small>${label}分位${focus === id ? '<em>主看</em>' : ''}</small>${rank == null ? '—' : number(rank) + '%'}</span>`;
@@ -139,12 +170,14 @@ function longTerm() {
     }).join('');
     overview.querySelector('.lt-switch').insertAdjacentHTML('afterend',
       `<details class="pool-alerts" open><summary><strong>近期关注</strong><span>${alerts.items.length} 家</span><time>${esc(alerts.date)} 收盘</time></summary>
+       ${industrySummary(alerts.items)}
+       ${preview.length ? '' : '<p class="alert-empty">今日没有公司达到 J 分位 ≤ 10% 的展示条件。</p>'}
        <div class="alert-grid alert-head"><span>公司</span><span>收盘价</span><span>J 分位</span><span>股息率</span><span>ROE</span></div>
        <ul>${items}</ul>
-       ${ranked.length > previewLimit ? '<button type="button" class="alert-more" aria-expanded="false"></button>' : ''}
+       ${ranked.length > preview.length ? '<button type="button" class="alert-more" aria-expanded="false"></button>' : ''}
        <details class="alert-method"><summary>分析方法</summary>
-        <p><b>展示顺序</b>　默认展示前 ${previewLimit} 家。命中标签多的优先，数量相同时按蓝色标出的主看指标排序。市盈率和市净率分位越低越靠前，股息率分位越高越靠前。缺少主看指标的排在同档末尾。排序仅用于安排复核顺序。</p>
-        <p><b>看长期低位</b>　分别统计过去 3 年和 5 年中，前复权收盘价严格低于今天的交易日占比，不含今天。任一完整窗口分位 ≤ 20% 即入选。≤ 1% 为极低位，超过 1% 至 10% 为低位，超过 10% 至 20% 为偏低位。历史不足的窗口不参与判断。多项同时触发的公司优先展示，合计只计一次。</p>
+        <p><b>展示顺序</b>　仅在 J 分位 ≤ 10% 的公司中默认展示综合排名最靠前的 ${previewLimit} 家，不足时按实际家数展示。其余公司展开可见。在近期关注名单内，J 分位从低到高排名，占 ${weights[0]}%。股息率和 ROE 从高到低排名，分别占 ${weights[1]}% 和 ${weights[2]}%。累计 ROE 按报告月数简单年化后参与排名，列表仍显示原值。单项并列取平均名次，加权名次相同时 J 分位较低的优先。缺项排在最后。排名仅供复核参考。</p>
+        <p><b>看长期低位</b>　分别统计过去 3 年和 5 年中，前复权收盘价严格低于今天的交易日占比，不含今天。任一完整窗口分位 ≤ 20% 即入选。≤ 1% 为极低位，超过 1% 至 10% 为低位，超过 10% 至 20% 为偏低位。历史不足的窗口不参与判断。多项同时触发的公司只计一次。</p>
         <p><b>看回撤</b>　近三年内，当前从含息净值高点回落的幅度达到此前最大回撤的 80% 即提醒。历史最大回撤不含当天，按税前分红再投资并处理送转。占比可超过 100%，历史跌幅不代表未来下限。两项条件独立触发，重复入选只显示一次。</p>
         <p><b>看估值</b>　蓝色标出按业务特点优先参考的指标，不代表买入信号。最近 60 个完整月末逐月使用未复权收盘价和当时已公告的财报、已除息派息，按已生效的送转调整。PE 用近十二个月每股收益，PB 用每股净资产。分位为历史值严格低于当前值的有效月份占比。分母非正、缺少有效派息或有效月份少于 48 个时，对应分位显示为“—”。</p>
        <p><b>看走势</b>　日线前复权 KDJ（9,3,3），J = 3K − 2D。近五年中 J 严格低于今天的交易日数除以样本日数，不含今天。上市不足五年用上市以来可算数据。分位 ≤ 10% 入选，≤ 5% 为低位，≤ 1% 为极低，跌破前低单列新低。单日回升无法确认股价见底。</p>
@@ -152,11 +185,17 @@ function longTerm() {
        <p><b>看盈利</b>　中国银行、工商银行、招商银行的季度和中期加权 ROE 按累计原值 × 12 ÷ 报告期月数年化，其他公司保留累计值。年报直接使用全年值。同比按相同口径、未取整数据计算，年化值不代表全年预测。数据来自东方财富，估值和回撤的历史收盘价取自新浪财经，当日收盘价与腾讯行情核对。</p></details></details>`);
     const more = overview.querySelector('.alert-more');
     if (more) {
-      const extra = [...overview.querySelectorAll('.alert-stock')].slice(previewLimit);
+      const extra = [...overview.querySelectorAll('.alert-stock')].slice(preview.length);
+      const header = overview.querySelector('.alert-head');
+      const empty = overview.querySelector('.alert-empty');
       const showMore = expanded => {
+        if (empty) {
+          header.style.display = expanded ? '' : 'none';
+          empty.hidden = expanded;
+        }
         for (const node of extra) node.parentElement.hidden = !expanded;
         more.setAttribute('aria-expanded', String(expanded));
-        more.textContent = expanded ? '收起更多公司' : `展开其余 ${extra.length} 家`;
+        more.textContent = expanded ? '收起更多公司' : `展开${preview.length ? '其余' : '全部'} ${extra.length} 家`;
       };
       showMore(false);
       more.addEventListener('click', () => showMore(more.getAttribute('aria-expanded') !== 'true'));
