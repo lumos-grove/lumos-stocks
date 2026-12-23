@@ -70,7 +70,7 @@ function longTerm() {
     </div>`,
   );
   const alerts = data.poolAlerts;
-  if (alerts?.date === data.dataDate && alerts.items?.length) {
+  if (alerts?.items?.length) {
     const guides = [
       ['pb', '工商银行 中国银行 招商银行', '银行依靠资本开展信贷业务。结合 ROE、净息差和不良率，判断净资产能否持续创造利润。'],
       ['pb', '中国人保', '投资损益会放大当期利润波动。先看股价相对净资产的位置，再核对财险综合成本率和偿付能力。'],
@@ -169,7 +169,7 @@ function longTerm() {
       </div></details></li>`;
     }).join('');
     overview.querySelector('.lt-switch').insertAdjacentHTML('afterend',
-      `<details class="pool-alerts" open><summary><strong>近期关注</strong><span>${alerts.items.length} 家</span><time>${esc(alerts.date)} 收盘</time></summary>
+      `<details class="pool-alerts" open><summary><strong>近期关注</strong><span>${alerts.items.length} 家</span><time>${esc(alerts.date)} 收盘${alerts.stale ? ` · 当前 ${esc(alerts.requestedDate)} 行情未完整更新` : ''}</time></summary>
        ${industrySummary(alerts.items)}
        ${preview.length ? '' : '<p class="alert-empty">今日没有公司达到 J 分位 ≤ 10% 的展示条件。</p>'}
        <div class="alert-grid alert-head"><span>公司</span><span>收盘价</span><span>J 分位</span><span>股息率</span><span>ROE</span></div>
