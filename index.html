@@ -116,7 +116,8 @@
               <span class="return-legend"><i class="lg lg-index"></i>上证<strong id="return-benchmark"></strong></span>
             </div>
             <div class="return-chart-wrap"><canvas id="return-chart" role="img" aria-label="股票、ETF 与上证指数近一年收益率"></canvas><div class="return-tooltip" id="return-tooltip" hidden></div></div>
-            <p class="method-note">近一年，各曲线以窗口首日为 0 起点。收益率＝实际盈亏÷累计买入额，含费用与已到账分红。</p>
+            <p class="method-note">近一年按账户入金计算，含闲置资金。每日盈亏除以前日账户权益加当日净入金，再逐日复利衔接。出入金不计收益。</p>
+            <details class="method-note"><summary>历史入金估算说明</summary>早期光大暂按 8 万元、东财按更正后的 3 万元估算。2026 年 12 月 2 日两户余额按确认日生效，实际划转日期待核。曲线仅统计已记录的股票或 ETF 交易、费用和到账分红。</details>
           </article>
         </div>
 
@@ -308,9 +309,9 @@
   </dialog>
 
   <script src="data.js?v=777172186003"></script>
-  <script src="performance-data.js?v=823312d712d6"></script>
+  <script src="performance-data.js?v=66beed03564a"></script>
   <script src="notes-data.js?v=c32f1f516704"></script>
-  <script src="app.js?v=ace826f9263e"></script>
+  <script src="app.js?v=1fda09f11aee"></script>
   <script src="goals.js?v=3ac54985d745"></script>
   <script src="edition.js?v=110090bff421"></script>
   <script src="longterm.js?v=960db5b84aed"></script>

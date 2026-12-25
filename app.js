@@ -419,10 +419,10 @@ function returnWindow() {
   const bench = new Map(index.map((point) => [point.d,
     Number.isFinite(benchBase) && benchBase > 0 ? (point.c / benchBase - 1) * 100 : null]));
   const stockRaw = (performance.series || []).filter((point) => point.d >= start);
-  const stockBase = stockRaw[0]?.r;
+  const stockBase = stockRaw[0]?.d > index[0]?.d ? 0 : stockRaw[0]?.r;
   const stockFirst = stockRaw[0]?.d;
   const etfRaw = (performance.etfSeries || []).filter((point) => point.d >= start);
-  const etfBase = etfRaw[0]?.r;
+  const etfBase = etfRaw[0]?.d > index[0]?.d ? 0 : etfRaw[0]?.r;
   const rebase = (value, base) => Number.isFinite(value) && Number.isFinite(base)
     ? ((1 + value / 100) / (1 + base / 100) - 1) * 100 : null;
   const stock = new Map(stockRaw.map((point) => [point.d, rebase(point.r, stockBase)]));
