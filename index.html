@@ -11,7 +11,7 @@
   <meta property="og:description" content="个人投资记录：组合概览、分红现金流、底层穿透、持仓、交易与研究笔记。">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="styles.css?v=3571df18970f">
+  <link rel="stylesheet" href="styles.css?v=3fd49ff35389">
   <link rel="stylesheet" href="edition.css?v=149f4790d5d0">
   <link rel="stylesheet" href="goals.css?v=efebf8526fc7">
   <link rel="stylesheet" href="longterm.css?v=d876957191ab">
@@ -93,7 +93,7 @@
         <div class="dashboard-grid">
           <article class="paper-panel allocation-panel">
             <div class="panel-heading">
-              <div><p class="eyebrow">PORTFOLIO</p><h2>持仓构成</h2></div>
+              <div><p class="eyebrow">PORTFOLIO</p><h2>穿透后持仓构成</h2></div>
               <span class="panel-note" id="allocation-note"></span>
             </div>
             <div class="capital-bar" id="capital-bar"></div>
@@ -124,17 +124,17 @@
         <section class="content-section" aria-labelledby="industry-title">
           <div class="section-heading">
             <div><span class="section-number">01</span><h2 id="industry-title">组合结构</h2></div>
-            <p>股票行业、ETF 与持仓集中度</p>
+            <p><a href="#lookthrough" id="exposure-note">查看穿透明细 →</a></p>
           </div>
           <div class="two-column-section">
             <article class="plain-panel">
-              <div class="subheading"><h3>股票行业与 ETF</h3><span>占持仓市值</span></div>
-              <div class="industry-list" id="industry-list"></div>
+              <div class="subheading"><h3>穿透后行业分布</h3><span>占持仓市值</span></div>
+              <div class="industry-list risk-exposure-scroll" id="industry-list" tabindex="0" role="region" aria-label="穿透后行业占比，按降序排列"></div>
             </article>
             <article class="plain-panel concentration-panel">
-              <div class="subheading"><h3>集中度与风险敞口</h3><span>按持仓市值</span></div>
+              <div class="subheading"><h3>集中度与风险敞口</h3><span>穿透后市值占比</span></div>
               <div class="coordinates" id="portfolio-coordinates"></div>
-                <div class="risk-exposure-scroll" tabindex="0" role="region" aria-label="股票风险敞口及 ETF 类别，可上下滚动查看全部项目">
+                <div class="risk-exposure-scroll" tabindex="0" role="region" aria-label="穿透后风险敞口，按降序排列">
                 <div class="risk-exposure-list" id="risk-exposure-list"></div>
               </div>
             </article>
@@ -308,10 +308,10 @@
     <div id="dialog-content"></div>
   </dialog>
 
-  <script src="data.js?v=5d271f9c56af"></script>
-  <script src="performance-data.js?v=504c27162d7f"></script>
+  <script src="data.js?v=cb31872d14ea"></script>
+  <script src="performance-data.js?v=36280bbda6ec"></script>
   <script src="notes-data.js?v=c32f1f516704"></script>
-  <script src="app.js?v=1fda09f11aee"></script>
+  <script src="app.js?v=1a8f7e473817"></script>
   <script src="goals.js?v=3ac54985d745"></script>
   <script src="edition.js?v=110090bff421"></script>
   <script src="longterm.js?v=960db5b84aed"></script>

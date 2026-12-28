@@ -20,18 +20,6 @@ const shortName = (name) => {
   const base = String(name || "").replace(/^中国/, "");
   return base.slice(0, 2) || String(name || "").slice(0, 1);
 };
-const riskGroups = [
-  { name: "居民消费", industries: ["食品饮料", "家用电器", "纺织服饰", "商贸零售", "美容护理", "社会服务", "农林牧渔", "轻工制造"] },
-  { name: "利率与信用", industries: ["银行"] },
-  { name: "资本市场景气", industries: ["非银金融"] },
-  { name: "政策定价", industries: ["通信", "环保", "公用事业"] },
-  { name: "特许期限与流量", industries: ["交通运输"] },
-  { name: "地产租金与广告", industries: ["房地产", "传媒"] },
-  { name: "医药医疗", industries: ["医药生物"] },
-  { name: "商品价格", industries: ["煤炭", "石油石化", "有色金属", "基础化工", "钢铁", "建筑材料"] },
-  { name: "科技、制造与基建", industries: ["电子", "计算机", "国防军工", "电力设备", "汽车", "机械设备", "建筑装饰", "综合"] },
-  { name: "ETF（不穿透）", industries: ["ETF"] },
-];
 const TRADE_PAGE_SIZE = 50;
 const state = {
   side: "全部",
@@ -117,18 +105,14 @@ function renderOverview() {
     $("#daily-champion-badge").textContent = championLabel;
     $("#daily-champion").title = `${champion.date} 按当日持仓市值变动计算，含当天交易现金影响`;
   }
-  const marketComposition = data.holdings.map((holding) => ({
-    name: holding.name,
-    industry: holding.industry,
-    value: holding.shares * holding.closePrice,
-  })).sort((a, b) => b.value - a.value);
+  const exposure = data.lookthrough;
+  // The builder merges direct and indirect holdings by market and code, then ranks by value.
+  const marketComposition = exposure.securities;
+  const weightDates = exposure.sources.map(item => item.date).filter(Boolean).sort();
+  const range = [...new Set([weightDates[0], weightDates.at(-1)])].filter(Boolean).join(" 至 ");
+  const residual = exposure.unallocated ? ` · 未拆分 ${money(exposure.unallocated)}` : "";
+  $("#exposure-note").textContent = `ETF 权重${range ? " " + range : "待补充"}${residual} · 查看穿透明细 →`;
   const topFiveValue = marketComposition.slice(0, 5).reduce((sum, item) => sum + item.value, 0);
-  const marketByIndustry = new Map();
-  for (const item of marketComposition) {
-    marketByIndustry.set(item.industry, (marketByIndustry.get(item.industry) || 0) + item.value);
-  }
-  const marketIndustries = [...marketByIndustry].map(([name, value]) => ({ name, value }))
-    .sort((a, b) => b.value - a.value);
   const closeDates = [...new Set(data.holdings.map((holding) => holding.closeDate))].sort();
   const featured = [];
   let featuredValue = 0;
@@ -159,16 +143,18 @@ function renderOverview() {
 
   const featuredPct = featuredValue / s.marketTotal * 100;
   const closeDateLabel = closeDates.length === 1 ? `${closeDates[0]} 收盘` : `${closeDates[0]}—${closeDates.at(-1)} 收盘`;
-  $("#allocation-note").textContent = `按市值排序 · ${closeDateLabel}`;
+  $("#allocation-note").textContent = `估算市值 · ${closeDateLabel}`;
   $("#capital-bar").innerHTML = `<span class="invested" style="width:${featuredPct}%" title="主要持仓市值 ${number(featuredPct)}%"></span><span class="cash" style="width:${100 - featuredPct}%" title="其他持仓市值 ${number(100 - featuredPct)}%"></span>`;
   $("#capital-bar").setAttribute("aria-label", `主要持仓市值占 ${number(featuredPct)}%，其他持仓占 ${number(100 - featuredPct)}%`);
   $("#donut-total").textContent = money(s.marketTotal, 0);
-  $("#featured-share-label").textContent = `前${featured.length}大持仓`;
+  $("#featured-share-label").textContent = `前${featured.length}大底层标的`;
   $("#featured-share").textContent = `${number(featuredPct)}%`;
   const otherCount = marketComposition.length - featured.length;
-  const slices = [...featured, { name: `其他 ${otherCount} 只`, value: s.marketTotal - featuredValue }];
-  const sliceColors = slices.map((_, index) => index === slices.length - 1 ? "#d7d5c8" : colors[index % colors.length]);
-  $("#holding-donut").setAttribute("aria-label", `${closeDateLabel}市值，累计覆盖约 60% 的前 ${featured.length} 只持仓，以及其他 ${otherCount} 只持仓`);
+  const slices = [...featured];
+  if (otherCount) slices.push({ name: `其他 ${otherCount} 只`, value: s.marketTotal - featuredValue - exposure.unallocated });
+  if (exposure.unallocated) slices.push({ name: "ETF 未拆分", value: exposure.unallocated });
+  const sliceColors = slices.map((_, index) => index < featured.length ? colors[index % colors.length] : index === featured.length ? "#d7d5c8" : "#aca999");
+  $("#holding-donut").setAttribute("aria-label", `${closeDateLabel}穿透估算，前 ${featured.length} 只占 ${number(featuredPct)}%，其他 ${otherCount} 只${residual}`);
   let cursor = 0;
   const stops = slices.map((item, index) => {
     const start = cursor;
@@ -194,41 +180,21 @@ function renderOverview() {
     }
   }
 
-  const industryRows = marketIndustries.slice(0, 8).map((item) => ({ name: item.name, value: item.value }));
-  const restIndustries = marketIndustries.slice(8);
-  if (restIndustries.length) {
-    industryRows.push({
-      name: `其他 ${restIndustries.length} 个行业`,
-      value: restIndustries.reduce((sum, item) => sum + item.value, 0),
-      title: restIndustries.map((item) => `${item.name} ${number(item.value / s.marketTotal * 100)}%`).join(" · "),
-    });
-  }
-  $("#industry-list").innerHTML = industryRows.map((item) => {
+  $("#industry-list").innerHTML = exposure.industries.map((item) => {
     const weight = item.value / s.marketTotal * 100;
-    return `<div class="industry-row" ${item.title ? `title="${esc(item.title)}"` : ""}><span>${esc(item.name)}</span><div class="industry-track"><span style="width:${Math.min(weight / 30 * 100, 100)}%"></span></div><strong>${number(weight)}%</strong></div>`;
+    return `<div class="industry-row" title="${money(item.value)}"><span>${esc(item.name)}</span><div class="industry-track"><span style="width:${Math.min(weight / 30 * 100, 100)}%"></span></div><strong>${number(weight)}%</strong></div>`;
   }).join("");
   const estimatedCash = s.investedCapital - s.costTotal;
   const estimatedPositionPct = s.marketTotal / (s.marketTotal + estimatedCash) * 100;
   const coordinates = [
-    [`${number(topFiveValue / s.marketTotal * 100)}%`, "前五大占比", "前五大持仓市值占当前持仓总市值比例"],
+    [`${number(topFiveValue / s.marketTotal * 100)}%`, "前五大占比", "合并直接持股与 ETF 间接持股后，前五大底层标的占总市值比例"],
     [`${number(estimatedPositionPct)}%`, "估算仓位", `按累计入金 ${money(s.investedCapital)} 减当前持仓成本 ${money(s.costTotal)} 估算闲置现金（未含历史已实现盈亏与未投分红）`],
-    [s.holdingCount, "持仓数", `股票 ${data.holdings.filter((h) => h.assetType !== "ETF").length} 只 · ETF ${data.holdings.filter((h) => h.assetType === "ETF").length} 只`],
+    [marketComposition.length, "底层标的数", `实际持仓 ${s.holdingCount} 只 · 股票 ${data.holdings.filter((h) => h.assetType !== "ETF").length} 只 · ETF ${data.holdings.filter((h) => h.assetType === "ETF").length} 只`],
   ];
   $("#portfolio-coordinates").innerHTML = coordinates.map(([value, label, tip]) => `<div class="coordinate" title="${esc(tip)}"><strong>${value}</strong><span>${label}</span></div>`).join("");
-  const coveredIndustries = new Set(riskGroups.flatMap((group) => group.industries));
-  const uncoveredValue = [...marketByIndustry.entries()]
-    .filter(([industry]) => !coveredIndustries.has(industry))
-    .reduce((sum, [, value]) => sum + value, 0);
-  const computedRiskRows = riskGroups
-    .map((group) => ({
-      name: group.name,
-      value: group.industries.reduce((sum, industry) => sum + (marketByIndustry.get(industry) || 0), 0),
-    }))
-    .filter((group) => group.value > 0 || group.name !== "科技、制造与基建");
-  if (uncoveredValue > 0) computedRiskRows.push({ name: "其他行业", value: uncoveredValue });
-  $("#risk-exposure-list").innerHTML = computedRiskRows.map((group) => {
+  $("#risk-exposure-list").innerHTML = exposure.risks.map((group) => {
     const weight = group.value / s.marketTotal * 100;
-    return `<div class="risk-row"><span>${esc(group.name)}</span><div class="risk-track"><i style="width:${Math.min(weight / 35 * 100, 100)}%"></i></div><strong>${number(weight)}%</strong></div>`;
+    return `<div class="risk-row" title="${money(group.value)}"><span>${esc(group.name)}</span><div class="risk-track"><i style="width:${Math.min(weight / 35 * 100, 100)}%"></i></div><strong>${number(weight)}%</strong></div>`;
   }).join("");
   renderRecentTrades();
 }
