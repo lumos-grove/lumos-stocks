@@ -940,3 +940,31 @@ main {
   .lookthrough-distributions { grid-template-columns: 1fr; }
   .lookthrough-bars { max-height: 23rem; }
 }
+
+.annual-entry { width: 100%; margin: 0 0 20px; padding: 18px 22px; display: flex; align-items: center; gap: 18px; text-align: left; border: 1px solid #1f4a3f; border-radius: 12px; background: #173a32; color: #f5f1e8; cursor: pointer; box-shadow: 0 8px 24px rgba(23,58,50,.14); transition: transform .18s ease, box-shadow .18s ease; }
+.annual-entry:hover { transform: translateY(-1px); box-shadow: 0 12px 30px rgba(23,58,50,.22); }
+.annual-entry-badge { flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; background: #d9ff4f; color: #173a32; font-size: 12px; font-weight: 700; }
+.annual-entry-text { flex: 1 1 auto; min-width: 0; }
+.annual-entry-text strong { display: block; font-size: 18px; letter-spacing: .01em; }
+.annual-entry-text small { display: block; margin-top: 4px; font-size: 12px; color: rgba(245,241,232,.78); }
+.annual-entry-arrow { flex: 0 0 auto; font-size: 13px; color: #d9ff4f; font-weight: 600; }
+.annual-inline-btn { margin-left: 8px; padding: 3px 9px; font-size: 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--forest); cursor: pointer; }
+.annual-dialog { width: min(1100px, calc(100vw - 28px)); max-width: calc(100vw - 28px); height: min(88vh, 960px); max-height: calc(100dvh - 28px); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #f5f1e8; color: var(--ink); box-shadow: 0 28px 110px rgba(14,36,29,.32); }
+.annual-dialog::backdrop { background: rgba(14,36,29,.62); backdrop-filter: blur(3px); }
+.annual-dialog[open] { display: flex; flex-direction: column; }
+.annual-dialog-bar { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: var(--paper-light); border-bottom: 1px solid var(--line); }
+.annual-dialog-bar strong { display: block; font-size: 15px; color: var(--ink); }
+.annual-dialog-bar small { display: block; font-size: 11px; color: var(--muted); }
+.annual-dialog-actions { display: flex; align-items: center; gap: 12px; }
+.annual-dialog-actions a { font-size: 12px; color: var(--forest); text-decoration: none; white-space: nowrap; }
+.annual-dialog-actions button { font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-light); color: var(--ink); cursor: pointer; white-space: nowrap; }
+.annual-dialog iframe { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: #f5f1e8; }
+
+@media (max-width: 720px) {
+  .annual-entry { flex-wrap: wrap; gap: 10px; padding: 15px 16px; }
+  .annual-entry-text { flex-basis: calc(100% - 110px); }
+  .annual-entry-text strong { font-size: 16px; }
+  .annual-entry-arrow { margin-left: auto; }
+  .annual-dialog { width: calc(100vw - 12px); max-width: calc(100vw - 12px); height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); border-radius: 10px; }
+  .annual-dialog-actions a { display: none; }
+}

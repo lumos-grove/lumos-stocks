@@ -1287,6 +1287,28 @@ function setupEvents() {
   });
 }
 
+function setupAnnualReview() {
+  const dialog = $("#annual-dialog");
+  const frame = $("#annual-frame");
+  if (!dialog || !frame) return;
+  document.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-open-annual]");
+    if (!trigger) return;
+    event.preventDefault();
+    if (!frame.getAttribute("src")) frame.src = frame.dataset.src;
+    if (!dialog.open) dialog.showModal();
+  });
+  $("#annual-dialog-close").addEventListener("click", () => dialog.close());
+  window.addEventListener("message", (event) => {
+    if (event.origin === location.origin && event.data && event.data.type === "close-annual" && dialog.open) dialog.close();
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
+}
+
 function init() {
   if (!data) {
     $("#main-content").innerHTML = emptyState("数据没有载入", "请稍后刷新页面。");
@@ -1304,6 +1326,7 @@ function init() {
   renderNotes();
   setupHeroQuotes();
   setupEvents();
+  setupAnnualReview();
   window.addEventListener("popstate", setRoute);
   setupChartInteractions();
   setRoute();

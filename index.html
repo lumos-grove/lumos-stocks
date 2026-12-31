@@ -11,7 +11,7 @@
   <meta property="og:description" content="个人投资记录：组合概览、分红现金流、底层穿透、持仓、交易与研究笔记。">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="styles.css?v=3fd49ff35389">
+  <link rel="stylesheet" href="styles.css?v=f31f972f3c9f">
   <link rel="stylesheet" href="edition.css?v=149f4790d5d0">
   <link rel="stylesheet" href="goals.css?v=efebf8526fc7">
   <link rel="stylesheet" href="longterm.css?v=d876957191ab">
@@ -109,7 +109,7 @@
           </article>
 
           <article class="paper-panel return-panel">
-            <div class="return-block-title"><h3>收益曲线</h3><span id="return-range"></span></div>
+            <div class="return-block-title"><h3>收益曲线</h3><span><span id="return-range"></span> <button class="annual-inline-btn" type="button" data-open-annual aria-haspopup="dialog" aria-controls="annual-dialog">年度总结</button></span></div>
             <div class="return-figure">
               <span class="return-legend"><i class="lg lg-stock"></i>股票<strong id="return-total"></strong></span>
               <span class="return-legend"><i class="lg lg-etf"></i>ETF<strong id="etf-return-total"></strong></span>
@@ -308,12 +308,23 @@
     <div id="dialog-content"></div>
   </dialog>
 
+  <dialog class="annual-dialog" id="annual-dialog" aria-labelledby="annual-dialog-title">
+    <div class="annual-dialog-bar">
+      <div><strong id="annual-dialog-title">2026 年度投资回顾</strong><small>数据截至 2026-12-31 · 弹窗内可上下滚动</small></div>
+      <div class="annual-dialog-actions">
+        <a href="annual-2026.html" target="_blank" rel="noopener">新窗口打开 ↗</a>
+        <button type="button" id="annual-dialog-close" aria-label="关闭年度回顾">关闭 ✕</button>
+      </div>
+    </div>
+    <iframe id="annual-frame" title="2026 年度投资回顾" data-src="annual-2026.html"></iframe>
+  </dialog>
+
   <script src="data.js?v=cbb5ea4b1ca1"></script>
-  <script src="performance-data.js?v=206fa1f8ec20"></script>
+  <script src="performance-data.js?v=fbd6d5afd356"></script>
   <script src="notes-data.js?v=c32f1f516704"></script>
-  <script src="app.js?v=1a8f7e473817"></script>
+  <script src="app.js?v=a5e6c576da50"></script>
   <script src="goals.js?v=3ac54985d745"></script>
   <script src="edition.js?v=110090bff421"></script>
-  <script src="longterm.js?v=9a68a050d0d1"></script>
+  <script src="longterm.js?v=9ecba68f3827"></script>
 </body>
 </html>

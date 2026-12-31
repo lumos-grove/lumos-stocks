@@ -55,6 +55,11 @@ function longTerm() {
   overview.insertAdjacentHTML(
     'afterbegin',
     `<div class="lt-switch"><button data-mode="quiet">长期投资</button><button data-mode="market">行情总览</button></div>
+    <button class="annual-entry" type="button" data-open-annual aria-haspopup="dialog" aria-controls="annual-dialog">
+      <span class="annual-entry-badge">2026 年度回顾</span>
+      <span class="annual-entry-text"><strong>我把时间买回来了一点</strong><small>投资第一年的收益、低点、分红与方向</small></span>
+      <span class="annual-entry-arrow">点击翻阅 →</span>
+    </button>
     <div id="lt-home">
       <section class="lt-lead"><div><small>分红覆盖进度　 /　 ${esc(month)}</small><h2>${money(monthly)} <span>月均参考</span></h2>
       <div class="lt-track"><i style="width:${Math.min(progress, 100)}%"></i></div>
@@ -204,7 +209,7 @@ function longTerm() {
   function mode(name) {
     const quiet = name === 'quiet';
     for (const node of overview.children) {
-      if (node.matches('.lt-switch')) continue;
+      if (node.matches('.lt-switch, .annual-entry')) continue;
       const hide = node.matches('#lt-home, .pool-alerts') ? !quiet : quiet;
       if (hide) node.style.setProperty('display', 'none', 'important');
       else node.style.removeProperty('display');
